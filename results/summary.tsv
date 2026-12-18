@@ -1,106 +1,126 @@
 case	split	guide	method	status	contigs	total_length	NGA50	misassemblies	local_misassemblies	genome_fraction	duplication_ratio	N_per_100kbp	joins	joins_right_partner	joins_wrong_partner	fill_ok	fill_local	fill_relocation	fill_broken	join_scorer
 syn3b	dev	-	spades	ok	6	539468	283008	1	0	99.038	1.000	0.00								
+syn3b	dev	syn1.0	v9	ok	1	544619	543453	1	0	100.000	1.000	0.00	2	2	0	2	0	0	0	score_graph_joins_v2
 syn3b	dev	syn1.0	v8	ok	1	544619	543453	1	0	100.000	1.000	0.00	2	2	0	2	0	0	0	score_graph_joins_v2
 syn3b	dev	syn1.0	graphaligner	ok	1	544542	543376	1	0	100.000	1.000	0.00	2	2	0	2	0	0	0	score_graph_joins_v2
 syn3b	dev	syn1.0	ragtag_default	not run																
 syn3b	dev	syn1.0	ragtag_sensitive	not run																
 syn3b	dev	syn1.0	spades_guide	ok	4	539656	148618	1	0	99.058	1.000	0.00								
 jkd6159	dev	-	spades	ok	247	2768480	20672	2	2	97.445	1.000	0.00								
+jkd6159	dev	S. aureus AP024738	v9	ok	242	2774548	20873	2	3	97.672	1.000	0.00	3	3	0	2	0	0	1	score_graph_joins_v2
 jkd6159	dev	S. aureus AP024738	v8	ok	242	2774548	20873	2	3	97.672	1.000	0.00	3	3	0	2	0	0	1	score_graph_joins_v2
 jkd6159	dev	S. aureus AP024738	graphaligner	ok	247	2768480	20672	2	2	97.445	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 jkd6159	dev	S. aureus AP024738	ragtag_default	not run																
 jkd6159	dev	S. aureus AP024738	ragtag_sensitive	not run																
 jkd6159	dev	S. aureus AP024738	spades_guide	ok	83	2795359	82970	5	8	97.832	1.000	0.00								
 human_chr6	dev	-	spades	ok	48	4925202	209897	0	0	98.478	1.000	0.00								
+human_chr6	dev	rat	v9	ok	48	4925202	209897	0	0	98.478	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 human_chr6	dev	rat	v8	ok	48	4925202	209897	0	0	98.478	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 human_chr6	dev	rat	graphaligner	ok	45	4935382	209897	1	5	98.511	1.001	0.00	3	3	0	1	1	0	1	score_graph_joins_v2
 human_chr6	dev	rat	ragtag_default	ok	28	5271335	388689	15	0	98.478	1.000	6566.33	20	20	0					score_joins
 human_chr6	dev	rat	ragtag_sensitive	ok	27	5173328	388689	12	0	98.478	1.000	4796.25	21	21	0					score_joins
 human_chr6	dev	rat	spades_guide	ok	59	4920570	180475	0	0	98.383	1.000	0.00								
+human_chr6	dev	orangutan	v9	ok	37	4932072	305554	0	0	98.624	1.000	0.00	10	10	0	7	1	0	2	score_graph_joins_v2
 human_chr6	dev	orangutan	v8	ok	38	4932108	305554	0	0	98.620	1.000	0.00	9	9	0	7	0	0	2	score_graph_joins_v2
 human_chr6	dev	orangutan	graphaligner	ok	46	4925209	209897	0	0	98.485	1.000	0.00	2	2	0	1	1	0	0	score_graph_joins_v2
 human_chr6	dev	orangutan	ragtag_default	ok	10	4958054	4917817	1	0	98.510	1.000	635.69	43	40	1					score_joins
 human_chr6	dev	orangutan	ragtag_sensitive	ok	10	4956343	4917480	0	0	98.501	1.000	614.06	41	39	0					score_joins
 human_chr6	dev	orangutan	spades_guide	not run																
+human_chr6	dev	chimp	v9	ok	18	4972933	1400416	0	0	99.425	1.000	0.00	26	26	0	23	1	0	2	score_graph_joins_v2
 human_chr6	dev	chimp	v8	ok	19	4972697	1400416	0	0	99.421	1.000	0.00	25	25	0	22	1	0	2	score_graph_joins_v2
 human_chr6	dev	chimp	graphaligner	ok	42	4927215	252902	1	0	98.530	1.000	0.00	6	6	0	2	2	1	1	score_graph_joins_v2
 human_chr6	dev	chimp	ragtag_default	ok	7	4990731	4930147	0	0	98.631	1.001	1161.61	64	59	5					score_joins
 human_chr6	dev	chimp	ragtag_sensitive	ok	7	4992668	4928222	0	0	98.636	1.001	1183.26	66	63	3					score_joins
 human_chr6	dev	chimp	spades_guide	timeout																
+human_chr6	dev	true genome	v9	ok	2	5000384	4996983	0	0	99.941	1.001	0.00	38	38	0	38	0	0	0	score_graph_joins_v2
 human_chr6	dev	true genome	v8	ok	3	4997559	4909843	0	0	99.926	1.000	0.00	37	37	0	37	0	0	0	score_graph_joins_v2
 human_chr6	dev	true genome	graphaligner	ok	40	4927528	281232	0	0	98.545	1.000	0.00	7	7	0	4	2	1	0	score_graph_joins_v2
 human_chr6	dev	true genome	ragtag_default	ok	1	5008467	4954814	0	0	98.952	1.001	1145.70	138	134	2					score_joins
 human_chr6	dev	true genome	ragtag_sensitive	ok	2	5012057	4954156	0	0	98.972	1.002	1176.62	147	145	0					score_joins
 human_chr6	dev	true genome	spades_guide	not run																
 human_chr2	held-out	-	spades	ok	39	4949414	628694	1	0	98.984	1.000	0.00								
+human_chr2	held-out	rat	v9	ok	39	4949414	628694	1	0	98.984	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 human_chr2	held-out	rat	v8	ok	39	4949414	628694	1	0	98.984	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 human_chr2	held-out	rat	graphaligner	ok	39	4949414	628694	1	0	98.984	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 human_chr2	held-out	rat	ragtag_default	ok	31	5064515	688531	6	0	98.984	1.000	2272.70	8	8	0					score_joins
 human_chr2	held-out	rat	ragtag_sensitive	ok	31	5064511	688531	6	0	98.984	1.000	2272.62	8	8	0					score_joins
 human_chr2	held-out	rat	spades_guide	ok	47	4945363	628694	1	0	98.900	1.000	0.00								
+human_chr2	held-out	orangutan	v9	ok	29	4961608	628694	1	0	99.202	1.000	0.00	10	9	1	8	0	0	1	score_graph_joins_v2
 human_chr2	held-out	orangutan	v8	ok	29	4961608	628694	1	0	99.202	1.000	0.00	10	9	1	8	0	0	1	score_graph_joins_v2
 human_chr2	held-out	orangutan	graphaligner	ok	36	4952166	628694	1	0	98.998	1.000	0.00	3	3	0	0	2	1	0	score_graph_joins_v2
 human_chr2	held-out	orangutan	ragtag_default	ok	6	4970829	3890751	3	1	98.988	1.000	430.81	33	33	0					score_joins
 human_chr2	held-out	orangutan	ragtag_sensitive	ok	6	4971756	3890751	3	1	98.988	1.000	442.42	34	34	0					score_joins
 human_chr2	held-out	orangutan	spades_guide	not run																
+human_chr2	held-out	chimp	v9	ok	15	4981111	688531	1	1	99.580	1.000	0.00	22	22	0	17	4	0	1	score_graph_joins_v2
 human_chr2	held-out	chimp	v8	ok	17	4980277	688531	1	0	99.571	1.000	0.00	20	20	0	17	2	0	1	score_graph_joins_v2
 human_chr2	held-out	chimp	graphaligner	ok	36	4952887	628694	2	1	99.004	1.000	0.00	3	3	0	1	1	1	0	score_graph_joins_v2
 human_chr2	held-out	chimp	ragtag_default	ok	3	4991073	3900415	3	0	99.095	1.000	717.70	56	54	0					score_joins
 human_chr2	held-out	chimp	ragtag_sensitive	ok	2	4992931	3902892	3	1	99.132	1.000	715.97	63	61	0					score_joins
 human_chr2	held-out	chimp	spades_guide	timeout																
+human_chr2	held-out	true genome	v9	ok	4	5000689	3008371	1	0	99.970	1.000	0.00	32	32	0	32	0	0	0	score_graph_joins_v2
 human_chr2	held-out	true genome	v8	ok	4	5000689	3008371	1	0	99.970	1.000	0.00	32	32	0	32	0	0	0	score_graph_joins_v2
 human_chr2	held-out	true genome	graphaligner	ok	33	4955426	628694	1	0	99.075	1.000	0.00	6	6	0	5	1	0	0	score_graph_joins_v2
 human_chr2	held-out	true genome	ragtag_default	ok	1	5006337	3915786	3	0	99.361	1.001	730.91	108	106	0					score_joins
 human_chr2	held-out	true genome	ragtag_sensitive	ok	1	5007400	3915811	3	0	99.369	1.001	730.42	113	111	0					score_joins
 human_chr2	held-out	true genome	spades_guide	not run																
 human_chr11	held-out	-	spades	ok	32	4983037	422711	1	0	99.671	1.000	0.00								
+human_chr11	held-out	rat	v9	ok	32	4983037	422711	1	0	99.671	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 human_chr11	held-out	rat	v8	ok	32	4983037	422711	1	0	99.671	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 human_chr11	held-out	rat	graphaligner	timeout																
 human_chr11	held-out	rat	ragtag_default	ok	24	5141375	1439618	5	0	99.706	1.000	3079.68	8	8	0					score_joins
 human_chr11	held-out	rat	ragtag_sensitive	ok	22	5105990	1439618	6	0	99.707	1.000	2408.01	10	10	0					score_joins
 human_chr11	held-out	rat	spades_guide	ok	39	4980589	420329	1	0	99.617	1.000	0.00								
+human_chr11	held-out	orangutan	v9	ok	13	4994726	1119988	4	5	99.844	0.999	0.00	17	15	2	10	2	1	2	score_graph_joins_v2
 human_chr11	held-out	orangutan	v8	ok	15	4993657	1119988	3	5	99.846	0.999	0.00	15	14	1	9	2	1	2	score_graph_joins_v2
 human_chr11	held-out	orangutan	graphaligner	ok	24	4987190	1064385	2	6	99.730	1.000	0.00	8	8	0	4	1	3	0	score_graph_joins_v2
 human_chr11	held-out	orangutan	ragtag_default	ok	7	4997280	3419241	10	0	99.753	0.999	267.95	27	20	5					score_joins
 human_chr11	held-out	orangutan	ragtag_sensitive	ok	6	4996951	3419141	9	0	99.760	0.999	266.62	28	22	3					score_joins
 human_chr11	held-out	orangutan	spades_guide	not run																
+human_chr11	held-out	chimp	v9	ok	10	4993635	1119617	2	0	99.912	0.998	0.00	19	18	1	16	0	2	0	score_graph_joins_v2
 human_chr11	held-out	chimp	v8	ok	10	4993635	1119617	2	0	99.912	0.998	0.00	19	18	1	16	0	2	0	score_graph_joins_v2
 human_chr11	held-out	chimp	graphaligner	ok	17	4993174	1064385	1	0	99.894	1.000	0.00	13	13	0	9	1	2	1	score_graph_joins_v2
 human_chr11	held-out	chimp	ragtag_default	ok	8	4996845	3411977	6	0	99.762	1.000	209.41	35	31	2					score_joins
 human_chr11	held-out	chimp	ragtag_sensitive	ok	9	4997168	3411977	6	0	99.740	1.000	243.62	30	26	2					score_joins
 human_chr11	held-out	chimp	spades_guide	timeout																
+human_chr11	held-out	true genome	v9	ok	4	4997678	4229094	1	0	99.965	1.000	0.00	24	24	0	24	0	0	0	score_graph_joins_v2
 human_chr11	held-out	true genome	v8	ok	4	4997678	4229094	1	0	99.965	1.000	0.00	24	24	0	24	0	0	0	score_graph_joins_v2
 human_chr11	held-out	true genome	graphaligner	ok	12	5001383	1439462	0	0	99.945	1.000	0.00	17	17	0	16	1	0	0	score_graph_joins_v2
 human_chr11	held-out	true genome	ragtag_default	ok	1	5008589	4991314	2	0	99.839	1.001	330.93	62	62	0					score_joins
 human_chr11	held-out	true genome	ragtag_sensitive	ok	1	5007344	4987590	2	0	99.800	1.000	350.39	52	52	0					score_joins
 human_chr11	held-out	true genome	spades_guide	not run																
 fly1	dev	-	spades	ok	46	4922580	329721	1	1	98.445	1.000	0.00								
+fly1	dev	D. simulans	v9	ok	30	4937457	527844	8	4	98.722	0.997	0.00	14	14	0	2	3	2	7	score_graph_joins_v2
 fly1	dev	D. simulans	v8	ok	33	4936616	527493	6	3	98.705	0.997	0.00	11	11	0	2	2	1	6	score_graph_joins_v2
 fly1	dev	D. simulans	graphaligner	ok	37	4923393	526476	1	2	98.492	1.000	0.00	6	6	0	4	1	1	0	score_graph_joins_v2
 fly1	dev	D. simulans	ragtag_default	ok	22	4944856	1790418	3	2	98.451	0.999	430.69	30	17	0					score_joins
 fly1	dev	D. simulans	ragtag_sensitive	ok	21	4943494	1791999	3	2	98.451	0.999	402.29	31	20	0					score_joins
 fly1	dev	D. simulans	spades_guide	ok	39	4920667	315956	4	2	98.414	1.000	0.00								
+fly1	dev	D. yakuba	v9	ok	43	4923461	440184	2	1	98.453	1.000	0.00	3	3	0	1	1	0	1	score_graph_joins_v2
 fly1	dev	D. yakuba	v8	ok	44	4922694	329721	2	1	98.447	1.000	0.00	2	2	0	1	0	0	1	score_graph_joins_v2
 fly1	dev	D. yakuba	graphaligner	ok	39	4925546	482433	2	2	98.528	1.000	0.00	5	5	0	1	2	1	1	score_graph_joins_v2
 fly1	dev	D. yakuba	ragtag_default	ok	22	5008489	1273293	7	2	98.448	1.000	1704.83	26	16	4					score_joins
 fly1	dev	D. yakuba	ragtag_sensitive	ok	22	5017432	1273293	7	2	98.434	1.000	1876.94	27	17	4					score_joins
 fly1	dev	D. yakuba	spades_guide	ok	43	4925221	329356	4	2	98.500	1.000	0.00								
+fly1	dev	true genome	v9	ok	6	4983508	2879297	2	1	99.657	0.999	0.00	19	19	0	18	0	0	1	score_graph_joins_v2
 fly1	dev	true genome	v8	ok	6	4983508	2879297	2	1	99.657	0.999	0.00	19	19	0	18	0	0	1	score_graph_joins_v2
 fly1	dev	true genome	graphaligner	ok	27	4937163	527325	3	1	98.726	0.999	0.00	11	11	0	9	0	0	2	score_graph_joins_v2
 fly1	dev	true genome	ragtag_default	ok	22	5024087	4895394	1	2	98.505	1.000	1931.48	46	46	0					score_joins
 fly1	dev	true genome	ragtag_sensitive	ok	23	5025210	4891333	1	2	98.477	1.000	1983.62	36	36	0					score_joins
 fly1	dev	true genome	spades_guide	not run																
 fly2	held-out	-	spades	ok	69	4851341	192102	1	0	97.006	1.000	0.00								
+fly2	held-out	D. simulans	v9	ok	55	4853223	206507	6	0	97.052	1.000	0.00	11	11	0	6	0	0	5	score_graph_joins_v2
 fly2	held-out	D. simulans	v8	ok	63	4850879	192102	3	0	97.003	1.000	0.00	3	3	0	1	0	0	2	score_graph_joins_v2
 fly2	held-out	D. simulans	graphaligner	ok	55	4854207	249403	3	0	97.072	1.000	0.00	7	6	1	4	1	0	1	score_graph_joins_v2
 fly2	held-out	D. simulans	ragtag_default	ok	26	4896329	953931	8	1	97.002	1.000	909.33	46	27	2					score_joins
 fly2	held-out	D. simulans	ragtag_sensitive	ok	27	4891245	750380	10	1	97.021	1.000	787.39	48	28	3					score_joins
 fly2	held-out	D. simulans	spades_guide	ok	47	4852248	214071	4	0	97.037	1.000	0.00								
+fly2	held-out	D. yakuba	v9	ok	67	4851945	192102	3	0	97.018	1.000	0.00	2	2	0	0	0	0	2	score_graph_joins_v2
 fly2	held-out	D. yakuba	v8	ok	69	4851341	192102	1	0	97.006	1.000	0.00	0	0	0	0	0	0	0	score_graph_joins_v2
 fly2	held-out	D. yakuba	graphaligner	ok	63	4852199	206584	2	0	97.031	1.000	0.00	3	3	0	2	0	0	1	score_graph_joins_v2
 fly2	held-out	D. yakuba	ragtag_default	ok	32	4893735	948493	6	0	97.002	1.000	866.29	37	27	2					score_joins
 fly2	held-out	D. yakuba	ragtag_sensitive	ok	29	4868265	764895	9	0	97.002	1.000	347.64	40	28	4					score_joins
 fly2	held-out	D. yakuba	spades_guide	ok	57	4849699	183745	12	0	96.976	1.000	0.00								
+fly2	held-out	true genome	v9	ok	6	4952183	2636131	1	1	99.037	1.000	0.00	37	37	0	36	0	0	1	score_graph_joins_v2
 fly2	held-out	true genome	v8	ok	6	4952183	2636131	1	1	99.037	1.000	0.00	37	37	0	36	0	0	1	score_graph_joins_v2
 fly2	held-out	true genome	graphaligner	ok	49	4862657	250731	1	1	97.244	1.000	0.00	14	14	0	13	1	0	0	score_graph_joins_v2
 fly2	held-out	true genome	ragtag_default	ok	27	5049896	4796592	1	0	97.047	1.000	3883.92	53	53	0					score_joins
