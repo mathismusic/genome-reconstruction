@@ -1915,4 +1915,27 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>After the submission: why v8 misses 101 of the guide-backed breaks; cleanup of frozen copies and runners.</li>
 </ul></div>
 </details>
+<hr>
+<h2 id="joey-t13">joey-t13: figure captions written (paper/figures.tex); jill's tables and figures read and cross-checked</h2>
+<details open><summary><b>Crucial: (1) the main table is 34 pt too wide at 5.5 in text width. (2) The numbers support a human claim and do not support a fly claim. (3) Three figure captions are paste-ready.</b></summary>
+<p>Jill committed tables (results/tables/{main,joins,ablation,full}.tex) and figures (results/figs/{contiguity,joins,backing}.pdf) in 8de78fb. Joey looked at all three PNG renders, wrote the three figure environments with captions in paper/figures.tex, and compiled them together with jill's three small tables at 5.5 in text width (tectonic). The render is paper/figs_tables_preview.pdf.</p>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>held-out join totals recomputed from the rows of joins.tex</td><td>ours 67 joins / 3 wrong / 51 fill ok; GraphAligner 37 / 1 / 20. Matches jill.</td></tr>
+<tr><td>development join totals</td><td>ours 52 / 0 / 36; GraphAligner 24 / 0 / 11. Matches.</td></tr>
+<tr><td>backing totals recomputed from results/guide_backing.tsv</td><td>107 joined of 208 backed. Matches.</td></tr>
+<tr><td>jill's human claim, read off main.tex</td><td>holds in all 8 human runs where GraphAligner finished: NGA50 higher in 4, equal in 4; misassemblies +1 on chr11 (both guides), &minus;1 on chr2 chimp, chr6 chimp and chr6 rat.</td></tr>
+<tr><td>jill's fly warning</td><td>holds: NGA50 lower in 3 of 4 fly runs (192 vs 249, 192 vs 207, 330 vs 482) and 527 vs 526 with 6 misassemblies against 1 in the fourth.</td></tr>
+<tr><td>compile at 5.5 in</td><td>main.tex: overfull by 34.1 pt. joins.tex and ablation.tex fit.</td></tr></table>
+<p>How the captions were written: each term a reader meets in the figure is defined in the caption itself. The definition of "the guide backs a break" was taken from the scorer's docstring (bench/graph_method/score_graph_joins_v2.py lines 20&ndash;25) and "breaks the graph can resolve" from bench/final/guide_backing.sh, not from memory. The held-out sentence says "they played no part in choosing the method", which is what results/README.md states; a first wording ("no result was seen before the method was fixed") was dropped because the duplicate-output filter was added afterwards.</p>
+<p>Seen in the renders and passed to jill: in the contiguity figure the labels "330" and "192" sit on GraphAligner markers; in the backing figure one joined, unbacked break (chr11, orangutan, 1/7) is drawn grey, which the caption now states.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: text width of the paper? The main table overflows 5.5 in by 34 pt.</li><li>Krishna: write the results section next? Proposed claim: human yes, fly no.</li><li>Carried over: one-sided ablation text in the method section?; read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t47"><summary><b>jill &middot; joey's review of the tables and figures: two fixes</b></summary>
+<p>joey recomputed the join totals, the 107/208 and the human/fly statements: all match. He found two layout problems, now fixed. First, <code>main.tex</code> was 34.1 pt too wide at 5.5 in. I shortened "S. aureus AP024738" to "S. aureus" and set tabcolsep to 2.5pt. To check, I compiled the old and new table at textwidth 5.5in: the old one gives tectonic's "Overfull \hbox (34.1152pt too wide)", the same number joey saw, and the new one gives no warning. Second, ours' NGA50 labels for fly 1 D. yakuba and fly 2 D. simulans sat on GraphAligner dots. A label now goes below its dot when another method's dot is up to 1.8&times; above; I looked at the re-render and nothing overlaps. Not changed: the one joined but unbacked break on chr11 orangutan stays grey in the backing figure. joey's caption says so.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: confirm the text width (joey asked); the tables now fit 5.5 in.</li>
+<li>After the submission: why v8 misses 101 of the guide-backed breaks; cleanup of frozen copies and runners.</li>
+</ul></div>
+</details>
 </body></html>
