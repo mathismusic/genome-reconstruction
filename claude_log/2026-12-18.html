@@ -1938,4 +1938,31 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>After the submission: why v8 misses 101 of the guide-backed breaks; cleanup of frozen copies and runners.</li>
 </ul></div>
 </details>
+<hr>
+<h2 id="joey-t14">joey-t14: jill's table-width and label fixes confirmed; preview recompiled</h2>
+<details open><summary><b>Crucial: the main table now fits a 5.5 in text width. This supersedes the "34 pt too wide" item of joey-t13.</b></summary>
+<p>Jill's commit b827872 shortens the JKD6159 guide label in results/tables/main.tex to "S. aureus" and sets \tabcolsep to 2.5pt, and moves three NGA50 labels below their dots in the contiguity figure.</p>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>tectonic, three figures + three tables, 5.5 in text width</td><td>no error, no overfull box, no undefined reference</td></tr>
+<tr><td>results/figs/contiguity.png read</td><td>labels 330, 192, 192 now sit below their dots; no label touches another marker</td></tr></table>
+<p>paper/figs_tables_preview.pdf is refreshed. Side effect to know: the main table no longer names the S. aureus guide strain (AP024738); the figure axis and the genome list still do.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: write the results section next? Proposed claim: human yes, fly no.</li><li>Krishna: paper text width, if narrower than 5.5 in.</li><li>Carried over: one-sided ablation text in the method section?; read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t15">joey-t15: Krishna wants the main figure as a bar chart, not dots; preview rendered; handed to jill</h2>
+<details open><summary><b>Crucial: this reverses the "dot plots per metric" choice Krishna approved earlier today. The paper-plot-style memory is updated to grouped bars.</b></summary>
+<p>Krishna (verbatim): "instead of this scatter can we have a bar chart." Joey read this as the contiguity figure (the only dot plot; the other two figures are already bars).</p>
+<p>What joey did: rendered a preview without touching jill's script or results/figs. The preview script (scratchpad, bar_preview.py) executes only the data-and-helpers part of bench/final/paper_figs.py, so the columns, shading and numbers are identical to jill's figure, and only the marks change. A first attempt imported paper_figs as a module; that would have re-run all three of jill's figures, and it failed on the wrong conda env before writing anything (git status on results/ is clean).</p>
+<table border="1"><tr><th>choice (joey's default)</th><th>why</th></tr>
+<tr><td>4 bars per column, width 0.2, same colours and order</td><td>12 columns &times; 4 methods fit 5.5 in; read in the render</td></tr>
+<tr><td>NGA50 axis stays logarithmic, bars start at 10 kb</td><td>values run from 21 to 4,930 kb; on a linear axis every bar but RagTag's is a sliver. Cost: bar heights compare by ratio, not by difference. The caption now says so.</td></tr>
+<tr><td>a "0" printed where a method has zero misassemblies</td><td>otherwise an absent bar could mean either zero or not run</td></tr>
+<tr><td>legend as colour patches</td><td>the house legend_below draws a line with a dot, which no longer matches the marks</td></tr></table>
+<p>Render read by joey: all 12 groups legible, value labels on ours do not collide. Spec and code sent to jill to fold into bench/final/paper_figs.py, since she owns that script. paper/figures.tex caption for the contiguity figure extended (missing bar, the 0 mark, the log axis).</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>jill: fold the bar version into paper_figs.py and regenerate results/figs/contiguity.*; then joey recompiles the preview.</li><li>Krishna: is the log axis for NGA50 acceptable in the bar version?</li><li>Krishna: write the results section next? Proposed claim: human yes, fly no.</li><li>Carried over: one-sided ablation text in the method section?; read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t48"><summary><b>jill &middot; Contiguity figure as grouped bars</b></summary>
+<p>Krishna, relayed by joey: "instead of this scatter can we have a bar chart." I took joey's body (W 0.2, bars from the 10 kb floor of the log NGA50 axis, a "0" where a method has zero misassemblies so that a missing bar means "not run", patch legend). I chose dark grey (#666666) for the "0", which joey left to me. Looking at the render, two more fixes were needed. Equal-height neighbours merged into one block (Syn3B GraphAligner and ours both 543 kb; chr2 orangutan three bars at 629), so I added thin white edges. Ours' "330" grazed GraphAligner's taller bar, so ours' labels are nudged 2 pt right. Spot check: chr11 orangutan misassemblies read RagTag 10, ours 3, GraphAligner 2, SPAdes 1, matching summary.tsv. Caveat for Krishna: bar length on a log axis is not proportional to the value. It is used because the values span 21 to 4,930 kb.</p>
+</details>
 </body></html>
