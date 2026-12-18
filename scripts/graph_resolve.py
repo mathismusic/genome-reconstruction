@@ -37,7 +37,11 @@ spans; there is no length cutoff, since the assembled genome may have lost seque
 window is scored as above against each place's guide stretch; an anchor's score is its best walk's, and the
 end keeps its best anchor only if it scores above zero and beats the runner-up.
 
-A join is made only when both ends choose each other. The output is spelled from SPAdes contig sequences
+A join is made when both ends choose each other, and also when only one end chooses (one-sided), provided
+the chosen end chose nothing itself, no other end chose it, the choice's window scores above zero (guide
+sequence really spans the branch point) and no other anchor the end reaches scores above zero. With no second
+end to agree, the one choice must be backed by the guide and unopposed. These two conditions were set after
+inspecting the one-sided joins' errors on the benchmark cases (v9). The output is spelled from SPAdes contig sequences
 (contigs.fasta, next to contigs.paths) and unitig sequences alone: no guide bases and no N. Contigs not
 joined are output unchanged, so with no decisions the output is SPAdes' contigs; the one exception is a contig
 whose whole unitig path a join's walk already spells, which is not output a second time. A contig SPAdes built
@@ -203,6 +207,27 @@ def spell(seq, walk, head=None, tail=None):
     return s + last[:right], left, right
 
 
+def reverse(w):
+    """Walk w read from its other end; each overlap stays with the link it belongs to."""
+    return [(u, flip(o), w[i + 1][2] if i + 1 < len(w) else 0) for i, (u, o, _) in reversed(list(enumerate(w)))]
+
+
+def make_joins(best):
+    """Joins from each decided end's (walk, score, runner-up score): both ends chose each other, or one-sided
+    (the chosen end chose nothing, nobody else chose it, score > 0 and runner-up 0). Keyed by end, both ends."""
+    joins = {}
+    for e, (w, s, s2) in best.items():
+        back = (w[-1][0], flip(w[-1][1]))
+        if back in best and best[back][0][-1][:2] == (e[0], flip(e[1])):
+            joins[e] = (w, s, s2)
+    claimed = collections.Counter((w[-1][0], flip(w[-1][1])) for w, _, _ in best.values())
+    for e, (w, s, s2) in sorted(best.items()):
+        back = (w[-1][0], flip(w[-1][1]))
+        if back not in best and claimed[back] == 1 and back[0] != e[0] and s > 0 and s2 == 0:
+            joins[e], joins[back] = (w, s, s2), (reverse(w), s, s2)
+    return joins
+
+
 def chain(start, joins, used):
     walk, cur = [(start[0], start[1], 0)], start
     used.add(start[0])
@@ -300,7 +325,7 @@ if __name__ == '__main__':
     for e, ps in picks.items():
         ps.sort(key=lambda p: -p[0])
         if len(ps) == 1 or ps[0][0] > ps[1][0] or ps[0][1] == ps[1][1]:
-            best[e] = (ps[0][2], ps[0][0], ps[1][0] if len(ps) > 1 else 0)
+            best[e] = (ps[0][2], ps[0][0], max([p[0] for p in ps if p[1] != ps[0][1]] or [0]))  # runner-up: best other anchor
 
     pred = collections.defaultdict(list)
     for a, nbrs in list(succ.items()):
@@ -341,11 +366,7 @@ if __name__ == '__main__':
                 best[e] = (scored[0][1], scored[0][0], scored[1][0] if len(scored) > 1 else 0)
                 fallback += 1
 
-    joins = {}
-    for e, (w, s, s2) in best.items():
-        back = (w[-1][0], flip(w[-1][1]))
-        if back in best and best[back][0][-1][:2] == (e[0], flip(e[1])):
-            joins[e] = (w, s, s2)
+    joins = make_joins(best)
 
     with open(f'{prefix}.joins.tsv', 'w') as fh:
         for (a, o), (w, s, s2) in sorted(joins.items()):
@@ -381,6 +402,7 @@ if __name__ == '__main__':
     print(f'anchor ends with a guide place {len(place)} of {len(ends)}; places {sum(map(len, place.values()))}')
     print(f'ends decided by the guide walk {len(best) - fallback}; ends decided by the fallback {fallback}')
     print(f'fallback walks matched to a guide distance {matched}')
-    print(f'decided ends {len(best)}; reciprocal joins {len(joins) // 2}')
+    one_sided = sum(1 for e, (w, _, _) in joins.items() if e in best and (w[-1][0], flip(w[-1][1])) not in best)
+    print(f'decided ends {len(best)}; joins {len(joins) // 2} ({one_sided} of them one-sided)')
     print(f'output sequences {len(out) + len(leftovers)} ({len(out)} anchor walks, {len(leftovers)} other contigs unchanged)')
     print(f'contigs spelled inside a join walk, not output again {dropped} ({len(alone)} of them anchors)')

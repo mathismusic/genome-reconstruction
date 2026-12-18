@@ -1,10 +1,13 @@
 """graph_resolve.py on a tiny repeat graph: unique X, W, Y, Z (3 kb) and a 2 kb repeat R collapsed
 into one node, X->R, W->R, R->Y, R->Z. Only the guide can say which way to leave R."""
-import os, random, subprocess, sys
+import importlib.util, os, random, subprocess, sys
 import pytest
 
 SCRIPT = os.environ.get('GRAPH_RESOLVE', os.path.join(os.path.dirname(__file__), '..', 'scripts', 'graph_resolve.py'))
 COMP = str.maketrans('ACGT', 'TGCA')
+_spec = importlib.util.spec_from_file_location('graph_resolve', SCRIPT)
+gr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gr)
 
 rng = random.Random(7)
 rand = lambda n: ''.join(rng.choice('ACGT') for _ in range(n))
@@ -138,3 +141,41 @@ def test_repeat_spelled_inside_both_walks_is_not_output_again(tmp_path):
     seqs, joins = run(tmp_path, X + R + Y + SPACER + W + R + Z)
     assert X + R + Y in seqs and W + R + Z in seqs
     assert R not in seqs
+
+
+# One-sided joins, on decided ends given directly: end -> (walk, score, runner-up score); a walk is
+# (anchor, orientation, 0), then (unitig, orientation, overlap from the previous), ending with the next anchor.
+A_TO_B = [('A', '+', 0), ('u', '+', 77), ('v', '-', 55), ('B', '+', 77)]
+
+
+def test_one_sided_join_when_unopposed_and_backed_by_the_guide():
+    joins = gr.make_joins({('A', '+'): (A_TO_B, 1500, 0)})
+    assert joins[('A', '+')][0] == A_TO_B
+    assert joins[('B', '-')][0] == [('B', '-', 0), ('v', '+', 77), ('u', '-', 55), ('A', '-', 77)]
+    assert gr.reverse(gr.reverse(A_TO_B)) == A_TO_B
+
+
+def test_no_one_sided_join_without_guide_support():
+    assert gr.make_joins({('A', '+'): (A_TO_B, 0, 0)}) == {}
+
+
+def test_no_one_sided_join_when_a_rival_has_guide_support():
+    assert gr.make_joins({('A', '+'): (A_TO_B, 1500, 900)}) == {}
+
+
+def test_no_one_sided_join_when_another_end_chose_the_same_partner():
+    c_to_b = [('C', '-', 0), ('B', '+', 77)]
+    assert gr.make_joins({('A', '+'): (A_TO_B, 1500, 0), ('C', '-'): (c_to_b, 1500, 0)}) == {}
+
+
+def test_no_one_sided_join_when_the_partner_chose_elsewhere():
+    b_to_d = [('B', '-', 0), ('D', '+', 77)]
+    joins = gr.make_joins({('A', '+'): (A_TO_B, 1500, 0), ('B', '-'): (b_to_d, 1500, 0)})
+    assert ('A', '+') not in joins
+    assert set(joins) == {('B', '-'), ('D', '-')}  # B's own pick is one-sided: D chose nothing
+
+
+def test_mutual_join_kept_even_at_score_zero():
+    b_to_a = gr.reverse(A_TO_B)
+    joins = gr.make_joins({('A', '+'): (A_TO_B, 0, 0), ('B', '-'): (b_to_a, 0, 0)})
+    assert set(joins) == {('A', '+'), ('B', '-')}
