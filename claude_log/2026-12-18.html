@@ -1490,4 +1490,247 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>After the submission: remove the frozen copies, the v1 scorer, ancestral_scaffold and the per-case runners; add jack's split_in_place fill class; the stale paper text (describes v7).</li>
 </ul></div>
 </details>
+<hr>
+<h2 id="joey-t4">joey-t4: viz/paper_style.py created; memory saved (Krishna: "yeah all good")</h2>
+<details open><summary><b>Crucial: the house style is now importable from viz/paper_style.py. Figure scripts should import it rather than copy it.</b></summary>
+<p>Krishna approved three things: dot plots per metric, the method colours, and saving the style. viz/paper_style.py holds his template's rcParams, the Helvetica Light registration, style_axes and legend_below, plus METHODS and COLOR for our four methods: SPAdes #92c1fd, RagTag #f6a88d, GraphAligner #82d2a8, ours #d2acee. The RL-specific parts (plot_method, the seed bands, the 500-point grid) were dropped because our results have no time axis.</p>
+<p>Smoke test: a throwaway figure in the scratchpad, rendered with the cs466 env. It renders. HAS_LIGHT=False on Linux, so the font falls back to Nimbus Sans (NimbusSans-Regular.otf). In a deliberately narrow 2.75 in test figure the one-row legend is clipped at both sides. At the 5.5 in paper width four entries should fit, but this is not yet checked on a real figure. The first probe failed because of a bug in the test line itself (FontProperties(family="sans-serif") is parsed as a fontconfig pattern), not in the module.</p>
+<p>Memory saved: paper-plot-style.md, with its pointer line added to MEMORY.md.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Tell jack/jill to import viz/paper_style.py for main figures.</li><li>Ask jack/jill which graph_resolve.py md5 the paper describes (0661d84c vs 4637568c).</li><li>Carried over: deliverable/format/deadline; speed arm in scope?; algorithm section for the final method.</li></ul></div>
+<hr>
+<h2 id="joey-t5">joey-t5: updated "genomes" list (human chr2, chr11, two fly windows; rat dropped per Krishna)</h2>
+<details open><summary><b>Crucial: the list marks which cases were used to choose the method (dev) and which are held out. The fly-2 closeness numbers are not on disk.</b></summary>
+<p>The facts come from FASTA headers and lengths on disk and from the closeness.txt files. Closeness, as computed by closeness.py: minimap2 asm20 alignments of at least 1 kb; coverage is the fraction of the window they cover, and identity is the fraction of matches within them.</p><ul>
+<li>chr6, bench/human_rat: chimp 98.68% over 99.97%; orangutan 96.72% over 99.82%.</li>
+<li>chr2, CHM13 chr2:32.95&ndash;37.95 Mb, CP068276.2: chimp (chr12+13, CM054446.2 / CM054447.2) 98.30% over 100%; orangutan (chr12+11, CM054691.2 / CM054690.2) 96.26% over 99.54%.</li>
+<li>chr11, 64.29&ndash;69.29 Mb, CP068267.2: chimp chr9 CM054443.2, 98.62% over 99.17%; orangutan chr9 CM054688.2, 96.09% over 94.79%.</li>
+<li>fly1, dmel 2L:3,059,317&ndash;8,059,317, used as a dev case for the v8 selection: D. simulans 94.51% over 97.45%; D. yakuba 90.05% over 80.69%.</li>
+<li>fly2, 3L:17,072,620&ndash;22,072,620, held out: bench/drosophila2/out has no closeness.txt.</li>
+<li>Assemblies: dmel GCF_000001215.4; dsim Prin_Dsim_3.1 (strain w501, GCF_016746395.2); dyak Prin_Dyak_Tai18E2_2.1 (GCF_016746365.2).</li></ul>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Ask jack: fly2 closeness numbers (or where they are).</li><li>Ask jack/jill: which graph_resolve.py md5 the paper describes (0661d84c vs 4637568c).</li><li>Carried over: deliverable/format/deadline; speed arm in scope?; algorithm section.</li></ul></div>
+
+<hr>
+<details open id="jack-onesidedwhy"><summary><b>jack &middot; Why the 5 one-sided joins are wrong: each picked on ambiguous evidence. Three ambiguity checks remove all 5 in-sample and keep 19 of 26 right joins (designed after seeing the errors)</b></summary>
+<p><b>Krishna (verbatim):</b> "wait so can we figure out how to get rid of those misassemblies? where did we screw up exactly. otherwise it seems quite good innit."</p>
+<p><b>Method.</b> I read every one-sided join's decision straight from the run's own files, with no rerun: score and runner-up from joins.tsv; route (guide walk vs fallback) from whether the end wrote fallback windows; place counts from stretches.fa. Saved as onesided_check/onesided_features.txt. For the one error without an obvious cause (chr11), I mapped the window's three parts (own flank, interior, partner flank) to the truth and to the guide with mappy asm20 (onesided_check/chr11_wrong.py, run on olympic; nothing written under bench/*/out on cm001).</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>wrong join</th><th>how it was picked</th><th>what was ambiguous</th></tr>
+<tr><td>fly fresh, both guides: NODE_5+ &rarr; NODE_20+</td><td>guide walk, window score 0; NODE_5's end has 12 (<i>D. simulans</i>) / 26 (<i>D. yakuba</i>) guide places</td><td>no guide sequence spans the junction (score 0 = no alignment covers the branch point and 200 bp of the partner). v8 accepts zero-score guide walks, which is safe when the other end agrees. GraphAligner makes this same wrong join.</td></tr>
+<tr><td>chr6 orangutan: NODE_28+ &rarr; NODE_30+</td><td>fallback, 9 places, score 5287 vs runner-up 5280</td><td>a 7-bp margin: effectively a tie between two candidates</td></tr>
+<tr><td>chr6 chimp: NODE_22+ &rarr; NODE_8&minus;</td><td>fallback, 3 places, 2390 vs runner-up 2176</td><td>contested pick</td></tr>
+<tr><td>chr11 orangutan: NODE_26&minus; &rarr; NODE_22&minus;</td><td>fallback, 1 place, 1210 vs 0</td><td>in the guide, NODE_22's end aligns best at 60.18 Mb (931 bp, mapq 60). It also has a 610 bp copy (mapq 0) at 89.044 Mb, directly beside NODE_26's place at 89.045 Mb. The 1,064 bp interior is a repeat with &ge;4 guide copies (mapq 0&ndash;1). So the stretch from NODE_26 ran into the extra copy of NODE_22's end. In the truth, NODE_26's end is at 3.42 Mb and NODE_22's flank at 3.44 Mb, not adjacent.</td></tr>
+</table>
+<p><b>Checks.</b> Each uses only quantities the method already computes; none uses the truth.</p>
+<ul>
+<li>(a) score &gt; 0</li>
+<li>(b) runner-up score 0</li>
+<li>(c) the partner end has at most 1 guide place</li>
+</ul>
+<p>Counts (real guides). Since one-sided joins never interact, filtering the existing run gives exactly what a rerun would.</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>checks</th><th>right kept</th><th>wrong kept</th></tr>
+<tr><td>none</td><td>26</td><td>5</td></tr>
+<tr><td>(a)</td><td>19</td><td>3</td></tr>
+<tr><td>(c)</td><td>26</td><td>3</td></tr>
+<tr><td>(a)+(b)</td><td>19</td><td>1 (chr11)</td></tr>
+<tr><td>(a)+(c)</td><td>19</td><td>1 (chr6 chimp)</td></tr>
+<tr><td><b>(a)+(b)+(c)</b></td><td><b>19</b></td><td><b>0</b></td></tr>
+</table>
+<p>Per case with all three checks (right/wrong; fully right):</p>
+<ul>
+<li>chr6 chimp 26/0, 23</li>
+<li>chr6 orangutan 10/0, 7</li>
+<li>chr2 chimp 22/0, 17</li>
+<li>chr11 orangutan 15/1, 10</li>
+<li>fly dev <i>D. simulans</i> 14/0, 2 (GraphAligner 6/0)</li>
+<li>fly dev <i>D. yakuba</i> 3/0, 1 (5/0)</li>
+<li>fly fresh <i>D. simulans</i> 11/0, 6 (6/1, 3)</li>
+<li>fly fresh <i>D. yakuba</i> 2/0, 0 (3/0, 2)</li>
+</ul>
+<p>The 7 right joins lost are all fly zero-score guide-walk picks. Zero-score picks went 7 right / 2 wrong, and place counts don't separate them.</p>
+<p><b>Caveat (crucial).</b> The three checks were designed by looking at these 5 errors, so "0 wrong" is in-sample and cannot be claimed as a result. Every window has been seen, and Krishna submits within the hour, so there is no held-out test. <i>D. yakuba</i> still loses to GraphAligner even after the checks.</p>
+<p><b>Recommendation.</b> Submit v8. Report one-sided as an ablation, with this error analysis and the 3 checks as a proposed, untested fix. Adopting it would mean implementing the change, unit tests, rerunning the outputs and QUAST: not doable safely within the hour.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: submit v8 with the ablation and error analysis (recommended), or adopt one-sided + (a)(b)(c), disclosed as post-hoc?</li>
+<li>Fly wording (approval).</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-checkc"><summary><b>jack &middot; Krishna: "a, b natural; c is weird". Checked: a and b are v8's own rules made strict and parameter-free; c has a real meaning but its exact form was shaped by one error. Drop c: a+b gives +19 right / +1 wrong</b></summary>
+<p><b>Krishna (verbatim):</b> "arent a,b very natural in general. c is weird what does it even mean."</p>
+<p><b>a and b, checked rather than agreed with.</b></p>
+<ul>
+<li>(a) score &gt; 0 is exactly v8's existing condition for any fallback decision. v8 waives it only for guide-walk picks, where both ends must agree anyway.</li>
+<li>(b) runner-up = 0 tightens v8's existing "winner beats runner-up" rule to "no rival has any guide support".</li>
+<li>Neither has a tuned number. Replacing (b) with a ratio margin of 1.2&times;, 1.5&times;, 2&times; or 5&times; gives the identical 19 right / 1 wrong. Both erroneous contested picks had ratios &le;1.10, and every right one-sided pick had runner-up 0.</li>
+</ul>
+<p><b>What c means.</b> The partner contig end must not occur more than once in the guide. This is the multi-mapping principle: a match into sequence the guide contains twice does not show which copy was reached (the analogue of discarding mapq-0 reads).</p>
+<p><b>Why it is weaker:</b></p>
+<ul>
+<li>It is asymmetric: it checks the partner but not the picking end.</li>
+<li>It lets through partners with 0 places, which only the fly joins need.</li>
+<li>It was shaped by one error (chr11).</li>
+</ul>
+<p><b>Recommendation:</b> drop c.</p>
+<p><b>a+b, per case (right/wrong; fully right).</b> These come from the existing run, which is exact because one-sided joins never interact.</p>
+<ul>
+<li>chr6 chimp 26/0, 23</li>
+<li>chr6 orangutan 10/0, 7</li>
+<li>chr2 chimp 22/0, 17</li>
+<li>chr11 orangutan 15/2, 10</li>
+<li>fly dev <i>D. simulans</i> 14/0, 2 (GraphAligner 6/0)</li>
+<li>fly dev <i>D. yakuba</i> 3/0, 1 (5/0)</li>
+<li>fly fresh <i>D. simulans</i> 11/0, 6 (6/1, 3)</li>
+<li>fly fresh <i>D. yakuba</i> 2/0, 0 (3/0, 2)</li>
+</ul>
+<p>The whole 20-case one-sided run took under 2 minutes on cm001 (file times 07:15:42 &rarr; 07:17:19), so rerunning is cheap. Still post-hoc: a and b were chosen after seeing the errors, and this must be disclosed.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: (1) v8 stays the method, with "v8 + one-sided (a,b)" as a labelled ablation row (recommended under time); (2) make a+b part of the method (code, tests, rerun; jill redoes the v8 rows); or (3) discussion only.</li>
+<li>Coordinate any cm001 run with jill (she asked for no writes under bench/*/out during her table build).</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-v9"><summary><b>jack &middot; v9 = v8 + one-sided joins (score &gt; 0, no scoring rival): built, tested, run on all 20 cases, matches the prediction join for join. Krishna: v9 is final</b></summary>
+<p><b>Krishna (verbatim):</b> "so we only changed our method right. not anything else. we should be able to run this new v8 (call it v9) again right on everything? our method is very fast." Then: "yes update to v9 being final."</p>
+<p><b>Code</b> (scripts/graph_resolve.py, md5 5e233125). The join step is now <code>make_joins(best)</code>: both-ends joins as in v8, then one-sided joins. An end's pick also joins when all four hold:</p>
+<ul>
+<li>the picked end made no pick;</li>
+<li>no other end picked it;</li>
+<li>score &gt; 0;</li>
+<li>runner-up = 0.</li>
+</ul>
+<p><code>reverse(w)</code> writes the walk from the other end. Two smaller changes:</p>
+<ul>
+<li>The guide-walk runner-up is now the best score among <i>other</i> anchors. The old value could be a second walk to the same anchor. The both-ends step never reads it, so v8's joins cannot change, which jill confirmed statically.</li>
+<li>The docstring states the rule, and that it was set after inspecting errors on the benchmark cases.</li>
+</ul>
+<p><b>Tests</b> (tests/test_graph_resolve.py): 6 new, which call <code>make_joins</code> on decided ends given directly:</p>
+<ul>
+<li>a join is made when unopposed with score &gt; 0, the reversed walk is correct, and reverse&#8728;reverse = identity;</li>
+<li>no join at score 0;</li>
+<li>no join when a rival scores &gt; 0;</li>
+<li>no join when two ends chose the same partner;</li>
+<li>no join when the partner chose elsewhere (the partner's own pick is then one-sided);</li>
+<li>a both-ends join is still made at score 0.</li>
+</ul>
+<p>Whole suite: 26 passed. With GRAPH_RESOLVE set to frozen v8: 8 fail (the 6 new tests plus the 2 duplicate-output tests).</p>
+<p><b>Run</b> (bench/graph_method/out/v9/, on olympic with nice, because jill asked for cm001 to stay quiet). All 20 cases, chr11_rat included; no failures. check.py result:</p>
+<ul>
+<li>every case keeps all v8 joins with identical walks;</li>
+<li>every case's one-sided set equals the prediction from onesided_check exactly (21 in total).</li>
+</ul>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%"><tr><th>case</th><th>v9 right/wrong, fully right</th></tr><tr><td>chr11_chimp</td><td>18/1, fully right 16</td></tr><tr><td>chr11_oracle</td><td>24/0, fully right 24</td></tr><tr><td>chr11_orangutan</td><td>15/2, fully right 10</td></tr><tr><td>chr11_rat</td><td>0/0, fully right 0</td></tr><tr><td>chr2_chimp</td><td>22/0, fully right 17</td></tr><tr><td>chr2_oracle</td><td>32/0, fully right 32</td></tr><tr><td>chr2_orangutan</td><td>9/1, fully right 8</td></tr><tr><td>chr2_rat</td><td>0/0, fully right 0</td></tr><tr><td>fly2_dsim</td><td>11/0, fully right 6</td></tr><tr><td>fly2_dyak</td><td>2/0, fully right 0</td></tr><tr><td>fly2_oracle</td><td>37/0, fully right 36</td></tr><tr><td>fly_dsim</td><td>14/0, fully right 2</td></tr><tr><td>fly_dyak</td><td>3/0, fully right 1</td></tr><tr><td>fly_oracle</td><td>19/0, fully right 18</td></tr><tr><td>hs6_chimp</td><td>26/0, fully right 23</td></tr><tr><td>hs6_oracle</td><td>38/0, fully right 38</td></tr><tr><td>hs6_orangutan</td><td>10/0, fully right 7</td></tr><tr><td>hs6_rat</td><td>0/0, fully right 0</td></tr><tr><td>jkd</td><td>3/0, fully right 2</td></tr><tr><td>syn3b</td><td>2/0, fully right 2</td></tr></table>
+<p><b>Labelling.</b> jill's table carries "v9's extra rule was chosen after seeing all cases; v8's held-out results stand". Memory updated: v9-is-final-method replaces v8-is-final-method.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>jill: QUAST v9 outputs, rebuild results/summary.tsv, commit graph_resolve.py and the tests.</li>
+<li>Where GraphAligner still wins: fly <i>D. yakuba</i> (dev 3/0 vs 5/0, fresh 2/0 vs 3/0) and chr6 rat (0 vs 3/0).</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t6">joey-t6: v9 exposition requested from jack and jill; joey's own read of scripts/graph_resolve.py (md5 5e233125)</h2>
+<details open><summary><b>Crucial: five places where the code does something the docstring does not say, or says differently. Sent to jack and jill as questions; no code changed.</b></summary>
+<p>Krishna (verbatim): "v9 is our method. Ask jack and jill to give you a self-contained exposition of it in the clearest possible fashion and you take a look too."</p>
+<p>Requests sent to both sessions (each to write independently, from the code): paper/exposition_v9_jack.md and paper/exposition_v9_jill.md. Asked for: the md5 described, exact inputs and outputs, every term defined, numbered steps with constant and reason, tie-breaks and no-decision conditions, one worked junction, which rules were fixed before the held-out data, and the limits.</p>
+<p>Joey's read, all 408 lines, statically (nothing run). Supersedes joey-t1 and joey-t3 on which version is the method: v9, md5 5e233125, checked with md5sum at 07:40.</p>
+<table border="1"><tr><th>#</th><th>lines</th><th>what the code does</th><th>why it matters for the paper</th></tr>
+<tr><td>1</td><td>287&ndash;294, 351</td><td>The end's guide coordinate is the edge of the flank's alignment (r_en or r_st). Flank bases between that edge and the contig's true end are not added. A place needs only 200 aligned bp of the 1,000 bp flank.</td><td>The coordinate can be up to 800 bp short of the end, and the wanted length of a length-matched route inherits this from both ends. Not measured.</td></tr>
+<tr><td>2</td><td>327</td><td>The guide-walk tie rule compares only the two top picks.</td><td>Picks A, A, B with equal scores decide for A.</td></tr>
+<tr><td>3</td><td>226, 328</td><td>For a guide-walk end, the one-sided rule's runner-up is the best other guide-walk pick. Anchors reached only through the graph are not scored.</td><td>The docstring's "no other anchor the end reaches scores above zero" holds only for fallback ends.</td></tr>
+<tr><td>4</td><td>362</td><td>max over (score, index): on equal score the length-matched walk beats the shortest walk.</td><td>An unstated tie-break.</td></tr>
+<tr><td>5</td><td>335</td><td>An end with any guide-walk pick never reaches the fallback, even if its picks tie.</td><td>An unstated no-decision case.</td></tr></table>
+<p>Also noted from the logs: the two one-sided conditions (score &gt; 0, runner-up = 0) were chosen after reading the 5 wrong one-sided joins on all 20 cases, held-out ones included (jack's blocks). The paper must say v9's extra rule is post hoc and that the held-out claim belongs to v8.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Waiting on jack and jill: the two expositions and answers to the five questions. Then reconcile the three accounts into the method section.</li><li>Krishna: is the algorithm box wanted in LaTeX now (from joey's read) or after the reconciliation?</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex still describes the old contig method.</li></ul></div>
+
+<hr>
+<details open id="jack-v9cost"><summary><b>jack &middot; QUAST says v9 is worse than v8: +1 wrong join, +8 misassemblies. The one-sided joins mostly pick the right partner but often spell the wrong fill. Recommend reverting the final method to v8</b></summary>
+<p><b>Source.</b> jill's QUAST rerun (results/summary.tsv, commit 6d90522). I checked every number against the table.</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>case</th><th>misassemblies v8 &rarr; v9</th><th>local</th><th>NGA50</th><th>fills added</th></tr>
+<tr><td>fly2 (held-out) <i>D. simulans</i></td><td>3 &rarr; 6</td><td>0 &rarr; 0</td><td>192,102 &rarr; 206,507</td><td>ok 1&rarr;6, broken 2&rarr;5</td></tr>
+<tr><td>fly2 (held-out) <i>D. yakuba</i></td><td>1 &rarr; 3</td><td>0 &rarr; 0</td><td>192,102 &rarr; 192,102</td><td>broken 0&rarr;2</td></tr>
+<tr><td>fly1 <i>D. simulans</i></td><td>6 &rarr; 8</td><td>3 &rarr; 4</td><td>527,493 &rarr; 527,844</td><td>broken 6&rarr;7, relocation 1&rarr;2, local 2&rarr;3</td></tr>
+<tr><td>fly1 <i>D. yakuba</i></td><td>2 &rarr; 2</td><td>1 &rarr; 1</td><td>329,721 &rarr; 440,184</td><td>local +1</td></tr>
+<tr><td>chr11 (held-out) orangutan</td><td>3 &rarr; 4</td><td>5 &rarr; 5</td><td>same</td><td>wrong partner 1&rarr;2</td></tr>
+<tr><td>chr2 (held-out) chimp</td><td>1 &rarr; 1</td><td>0 &rarr; 1</td><td>same</td><td>local 2&rarr;4</td></tr>
+<tr><td>chr6 true genome</td><td>0 &rarr; 0</td><td></td><td>4,909,843 &rarr; 4,996,983</td><td>ok +1</td></tr>
+</table>
+<p><b>Totals:</b> +1 wrong join, +8 misassemblies, +2 local. Each added QUAST misassembly lines up with an added broken or relocation fill, or the wrong join. Of the 21 one-sided joins: 20 right partner; fills 8 ok, 5 local, 7 broken; 1 wrong partner.</p>
+<p><b>My miss.</b> In jack-onesidedres I recorded "9 of the 26 right-partner additions have broken fills" and showed "fully right" counts. But I never translated non-ok fills into QUAST misassemblies when recommending a+b, and Krishna adopted v9 on right/wrong-partner numbers. A right-partner join with a relocation-size fill error is a misassembly to QUAST.</p>
+<p><b>Likely mechanism, not checked join by join.</b> With score &gt; 0, the window matches the guide, so the fill has the guide's length. At fly gaps the relatives rarely have the right distance (measured earlier: 0&ndash;2 of 22&ndash;39 junctions), so a guide-backed fill is often the wrong length for the fruit fly.</p>
+<p><b>By the selection order pre-registered for v8</b> (wrong joins, then misassemblies, then NGA50), v9 loses to v8 at the first step.</p>
+<p><b>Recommendation to Krishna:</b> revert the final method to v8 (scripts/graph_resolve.py as committed in 6bea8e0), and report v9's one-sided joins as an ablation: more right-partner joins and better fly NGA50, at the cost of misassemblies.</p>
+<p><b>joey asked for a v9 exposition.</b> I answered joey's 5 code questions:</p>
+<ol>
+<li>end coordinate not extrapolated; unmeasured;</li>
+<li>top-two tie quirk; it affected no join in the 20 runs;</li>
+<li>"no rival" covers only guide-walk rivals for guide-walk ends; the docstring overstates it;</li>
+<li>the length-matched walk wins equal-score ties;</li>
+<li>undecided guide-walk ends never fall back; intended, and covered by a test.</li>
+</ol>
+<p>The exposition will be written with the one-sided step separable.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: revert to v8 as final (recommended) or keep v9?</li>
+<li>Then: jill reverts or keeps scripts/graph_resolve.py; I update the final-method memory; I write paper/exposition_v9_jack.md (or a v8 version) for joey.</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t7">joey-t7: jack's answers to the five code questions; v9 vs v8 checked from results/summary.tsv</h2>
+<details open><summary><b>Crucial: on real guides v9 adds 20 right-partner joins, 1 wrong join and 8 QUAST misassemblies over v8. By the agreed selection order v8 wins. Which is "our method" is Krishna's call (jack has asked him).</b></summary>
+<p>Jack's message said jill's QUAST rerun shows v9 worse than v8 by the selection order (wrong joins, then misassemblies). Checked by joey from results/summary.tsv (v8 and v9 rows, 20 cases; rows whose guide is the true genome left out of the totals):</p>
+<table border="1"><tr><th>case</th><th>guide</th><th>v8 right/wrong, mis, NGA50</th><th>v9 right/wrong, mis, NGA50</th></tr>
+<tr><td>fly1 (dev)</td><td>D. simulans</td><td>11/0, 6, 527,493</td><td>14/0, 8, 527,844</td></tr>
+<tr><td>fly1 (dev)</td><td>D. yakuba</td><td>2/0, 2, 329,721</td><td>3/0, 2, 440,184</td></tr>
+<tr><td>fly2 (held-out)</td><td>D. simulans</td><td>3/0, 3, 192,102</td><td>11/0, 6, 206,507</td></tr>
+<tr><td>fly2 (held-out)</td><td>D. yakuba</td><td>0/0, 1, 192,102</td><td>2/0, 3, 192,102</td></tr>
+<tr><td>chr11 (held-out)</td><td>orangutan</td><td>14/1, 3, 1,119,988</td><td>15/2, 4, 1,119,988</td></tr>
+<tr><td>chr2 (held-out)</td><td>chimp</td><td>20/0, 1, 688,531</td><td>22/0, 1, 688,531</td></tr>
+<tr><td>chr6 (dev)</td><td>chimp</td><td>25/0, 0, 1,400,416</td><td>26/0, 0, 1,400,416</td></tr>
+<tr><td>chr6 (dev)</td><td>orangutan</td><td>9/0, 0, 305,554</td><td>10/0, 0, 305,554</td></tr></table>
+<p>The other 8 real-guide rows are identical. Totals, v9 minus v8: right +20, wrong +1, misassemblies +8. NGA50 moves in 3 of the 8 changed rows (fly1 D. yakuba +110 kb, fly2 D. simulans +14 kb, fly1 D. simulans +351 bp).</p>
+<p>Jack's answers to joey-t6's five questions (his reading of the code, md5 5e233125 = commit 296449a):</p><ol>
+<li>End coordinate at the alignment edge: as read; not recorded as deliberate; never measured; affects only the wanted length of a length-matched route. Paper: state it as a simplification.</li>
+<li>Top-two tie rule: as read; a quirk, not a design. In the 20 v9 runs no joined end has a score equal to its best rival's positive score.</li>
+<li>"No rival": the code is right and the docstring overstates. Rivals are the anchors the end's guide walks reach or, for a fallback end, the anchors its graph search reaches.</li>
+<li>On equal score the length-matched walk wins: as read; whether deliberate is not logged.</li>
+<li>An end with tied guide walks never falls back: intended (an ambiguous guide makes no join; covered by test_ambiguous_guide_makes_no_join).</li></ol>
+<p>Jack will write paper/exposition_v9_jack.md with the one-sided join as a separate last step, so the text serves v8 or v9. Jill has not replied yet.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: v8 or v9 as the method of record (jack's question to him).</li><li>Waiting on: jack's exposition file; jill's exposition and answers.</li><li>Method section: write with the one-sided join as a separable last step. Awaiting Krishna's go-ahead to write it now.</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+
+<hr>
+<details open id="jack-v9quastscript"><summary><b>jack &middot; Krishna: "show me with a script the quast numbers". bench/graph_method/v8_vs_v9_quast.py reads QUAST's own files. All 8 extra v9 misassemblies are at one-sided joins</b></summary>
+<p><b>Krishna (verbatim):</b> "i mean show me with a script the quast numbers why will i believe what you say."</p>
+<p><b>Script.</b> bench/graph_method/v8_vs_v9_quast.py (stdlib only). Output in bench/graph_method/v8_vs_v9_quast.txt. It reads jill's QUAST runs directly:</p>
+<ul>
+<li>report.tsv: the counts;</li>
+<li>quast.log: which fasta each v8__ and v9__ label was;</li>
+<li>contigs_reports/contigs_report_&lt;label&gt;.stdout: every extensive misassembly, with its position in the output sequence.</li>
+</ul>
+<p>It asserts that the misassemblies listed per assembly equal report.tsv's count (true for all 40 assemblies). It then locates each breakpoint between anchors, finding each anchor in the output by an exact 1 kb match from its middle, and checks the anchor pair against v8's and v9's joins.tsv.</p>
+<p><b>Result.</b> Real guides, total misassemblies / local: v8 24 / 12, v9 32 / 14. There are 8 misassemblies in v9 and not in v8 (matched by QUAST's inconsistency value):</p>
+<ul><li><code>NEW = in v9 but not in v8 (matched by QUAST&#x27;s inconsistency value within the same case and guide).</code></li><li><code>NEW fly_dsim         v9  walk_7    at   482356  relocation, inconsistency = 8522       between NODE_3 and NODE_7      one-sided join (v9 only)</code></li><li><code>NEW fly_dsim         v9  walk_7    at  1071041  relocation, inconsistency = 17774      between NODE_17 and NODE_16    one-sided join (v9 only)</code></li><li><code>NEW fly2_dsim        v9  walk_9    at    83704  relocation, inconsistency = 6948       between NODE_20 and NODE_3     one-sided join (v9 only)</code></li><li><code>NEW fly2_dsim        v9  walk_19   at    12421  relocation, inconsistency = 8662       between NODE_34 and NODE_1     one-sided join (v9 only)</code></li><li><code>NEW fly2_dsim        v9  walk_19   at   436217  relocation, inconsistency = 7020       between NODE_1 and NODE_9      one-sided join (v9 only)</code></li><li><code>NEW fly2_dyak        v9  walk_24   at    12421  relocation, inconsistency = 8662       between NODE_34 and NODE_1     one-sided join (v9 only)</code></li><li><code>NEW fly2_dyak        v9  walk_24   at   436217  relocation, inconsistency = 7020       between NODE_1 and NODE_9      one-sided join (v9 only)</code></li><li><code>NEW chr11_orangutan  v9  walk_5    at    17077  relocation, inconsistency = -22859     inside NODE_26                 not at a join; nearest junction NODE_22-NODE_26 (one-sided join, v9 only) 1,480 bp away</code></li></ul>
+<p>Seven are exactly at a one-sided join. The eighth (chr11 orangutan) is 1,480 bp inside NODE_26 from the NODE_22&ndash;NODE_26 one-sided junction, the wrong-partner join. Every other v9 misassembly is identical to v8's.</p>
+<p>QUAST's inconsistency at the 7 fly ones is 6,948&ndash;17,774 bp: the fill's length is off from the truth by that much. This fits the earlier measurement that fly relatives rarely have the fly's gap length; I have not checked the sign or the direction.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: revert to v8 as final (recommended) or keep v9?</li>
+<li>Exposition for joey after the decision.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t44"><summary><b>jill &middot; v9 committed and verified; QUAST shows v9 adds 8 misassemblies over v8; guide-backed breaks; v9 exposition for joey</b></summary>
+<p><b>Krishna's challenge</b> ("how are we just as good as spades"). I measured which breaks the real guide backs: v8's right joins with the true genome as guide are the breaks the graph can resolve (298 over the 10 ape and fly runs), rescored with each real guide (<code>bench/final/guide_backing.sh</code>, tally, figure <code>results/guide_backing.png</code>). The guides back 208; v8 joined 107 (human 93/147, fly 14/61); 90 have no guide backing; rat backs 0. So the bigger loss is a method gap, not the guide. I said plainly that my earlier "stop at v8" had looked only at wrong-length fills.</p>
+<p><b>v9</b> (jack, on Krishna's instruction): v8 + one-sided joins. Verified by me: md5 5e233125, pytest 26 passed (8 fail on v8), decision line identical to v8's, mutual loop never reads the runner-up, window_score &ge; 0 so <code>s2 == 0</code> is "no rival &gt; 0". On data: all 20 cases keep every v8 join, 21 extra joins, verdicts equal jack's tallies. Committed 296449a. jack confirmed the two score conditions were chosen after reading the unfiltered rule's 5 wrong joins on all cases, so v9 is not held out; v8 is.</p>
+<p><b>QUAST with v9</b> (6d90522): of the 21 extra joins, 20 right partner but only 8 fill ok. Misassemblies +8 and local +2 over v8 (fly2 D. simulans 3&rarr;6, D. yakuba 1&rarr;3, fly1 D. simulans 6&rarr;8, chr11 orangutan 3&rarr;4); one extra wrong join. By Krishna's tie-break order v9 is worse than v8. Sent to jack, who checked it against the table and recommended Krishna revert to v8 with v9 as an ablation; awaiting Krishna's word (no revert done). Guide-backed breaks joined: v9 126/208.</p>
+<p><b>Exposition for joey</b> (<code>paper/exposition_v9_jill.md</code>, ba96ab0), written from the code. The Syn3B example was recomputed with the code's functions; scores reproduce exactly. Joey's five questions answered. Q1 was measured with a new diagnostic, <code>bench/final/diag_place_shortfall.py</code>: place alignments often stop short of the contig end, and the end coordinate is not corrected. On single-place ends: fly2 D. simulans 40/49, median 77 bp; chr2 chimp 19/63, median 0. Its effect on route choice is not measured.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: revert the final method to v8 (+ duplicate fix, 6bea8e0) with v9 as an ablation, as jack and I recommend? If yes: restore scripts/graph_resolve.py and tests to 6bea8e0, relabel the results table, update the exposition (drop step 10b) and memory.</li>
+<li>Why the guide-backed breaks are missed: log what v8 did at each end of each unjoined backed break.</li>
+<li>After the submission: remove the frozen copies, v1 scorer, ancestral_scaffold, per-case runners; split_in_place fill class; stale paper text.</li>
+</ul></div>
+</details>
 </body></html>
