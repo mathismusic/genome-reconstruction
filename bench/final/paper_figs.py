@@ -1,6 +1,6 @@
 """Paper figures in Krishna's house style (viz/paper_style.py), written to results/figs/ as pdf and 300-dpi png.
 
-contiguity   NGA50 (log) and misassemblies per case x real guide (rat excluded), one dot per method
+contiguity   NGA50 (log) and misassemblies per case x real guide (rat excluded), one bar per method
 joins        what each join of ours and of GraphAligner is: right partner with ok fill, right partner with another
              fill, wrong partner
 backing      guide-backed breaks joined by ours (results/guide_backing.tsv)
@@ -9,7 +9,7 @@ usage: python bench/final/paper_figs.py   (cs466 env, from the repo root)
 """
 import csv, os, sys
 sys.path.insert(0, 'viz')
-from paper_style import plt, METHODS, COLOR, style_axes, legend_below
+from paper_style import plt, METHODS, COLOR, style_axes
 from matplotlib.patches import Patch
 from matplotlib.transforms import blended_transform_factory
 
@@ -54,28 +54,24 @@ def save(fig, name):
 
 def contiguity():
     methods = ['spades', 'ragtag_default', 'graphaligner', 'v8']
-    off = dict(zip(methods, (-0.27, -0.09, 0.09, 0.27)))
+    W = 0.2; off = dict(zip(methods, (-0.3, -0.1, 0.1, 0.3)))
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(5.5, 3.9), sharex=True)
     for m in methods:
-        xs, n50, mis = [], [], []
         for i, (case, g, *_) in enumerate(COLS):
-            r = row(case, g, m)
+            r = row(case, g, m); x = i + off[m]
             if r['status'] != 'ok': continue
-            xs.append(i + off[m]); n50.append(int(r['NGA50']) / 1000); mis.append(int(r['misassemblies']))
-        for ax, ys in ((a1, n50), (a2, mis)):
-            ax.plot(xs, ys, 'o', color=COLOR[KEY[m]], ms=3.6, mew=0, zorder=3)
-        if m == 'v8':
-            for x, y in zip(xs, n50):
-                case, g = COLS[round(x - off[m])][:2]
-                others = [int(row(case, g, o)['NGA50']) / 1000 for o in methods if o != m and row(case, g, o)['status'] == 'ok']
-                below = any(y < o <= 1.8 * y for o in others)  # a dot just above would sit under the label
-                a1.annotate(f'{y:,.0f}', (x, y), xytext=(0, -3.5 if below else 3.5), textcoords='offset points', ha='center',
-                            va='top' if below else 'bottom', fontsize=5.5, color='#222222')
+            n50, mis = int(r['NGA50']) / 1000, int(r['misassemblies'])
+            a1.bar(x, n50 - 10, W, bottom=10, color=COLOR[KEY[m]], ec='white', lw=0.4, zorder=2)  # log axis: bars start at its 10 kb floor
+            a2.bar(x, mis, W, color=COLOR[KEY[m]], ec='white', lw=0.4, zorder=2)
+            if mis == 0: a2.text(x, 0.15, '0', ha='center', va='bottom', fontsize=5, color='#666666')  # so no bar means not run
+            if m == 'v8':
+                a1.annotate(f'{n50:,.0f}', (x, n50), xytext=(2, 1.5), textcoords='offset points', ha='center', va='bottom', fontsize=5, color='#222222')
     a1.set_yscale('log'); a1.set_ylim(10, 9000)
     style_axes(a1, 'Contiguity', 'NGA50 (kb)'); style_axes(a2, 'Errors', 'misassemblies')
     columns(a1, None); columns(a2, -0.2)
-    a2.set_ylim(-0.6, 13); a2.set_yticks([0, 4, 8, 12])
-    legend_below(fig, methods=[(k, [(t + ('$^\\dagger$' if k == 'RAGTAG' else ''), s) for t, s in p], c) for k, p, c in METHODS])
+    a2.set_ylim(0, 13); a2.set_yticks([0, 4, 8, 12])
+    fig.legend(handles=[Patch(color=c, label=p[0][0] + ('$^\\dagger$' if k == 'RAGTAG' else '')) for k, p, c in METHODS],
+               loc='lower center', bbox_to_anchor=(0.5, 0.0), ncol=4, frameon=False, fontsize=8, handlelength=1.2, columnspacing=1.8)
     fig.tight_layout(rect=[0, 0.06, 1, 1]); fig.subplots_adjust(hspace=0.35)
     save(fig, 'contiguity')
 
