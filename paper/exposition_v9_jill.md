@@ -134,7 +134,13 @@ It writes these files:
 **Step 8. Runner-up (v9).** For a decided end, the runner-up is the best score among its picks that enter a different anchor, or 0. v8 stored the second pick's score instead, even when that pick entered the same anchor. The decision rule in step 7 is identical in both. v8's joins never read this value; only step 10b does.
 
 **Step 9. Fallback, for ends with no pick at all.**
-- **Candidates.** From the end's last unitig, a shortest-path search finds every anchor whose start unitig is reachable within 20,000 bp of interior. The search orders walks by interior length. It never enters a single-copy unitig and stops at any anchor start. For each anchor reached it keeps the shortest walk.
+- **Candidates.** From the end's last unitig, a shortest-path search finds every anchor whose start unitig is reachable within 20,000 bp of interior. The search orders walks by interior length. It never enters a single-copy unitig and stops at any anchor start. For each anchor reached it keeps the shortest walk. The search does not exclude the end's own anchor. A walk can reach that anchor's start unitig in either orientation: around a circle into its start, or turning back into the same end. Such a walk is a scored candidate and can be the end's choice or its runner-up. Steps 5 and 10b exclude the own anchor; this step does not.
+
+  Measured over all 20 runs, by replaying the fallback from each run's saved GraphAligner output (`bench/final/diag_own_anchor.py`; every replay reproduces v9's joins byte for byte):
+  - The own anchor is a candidate at 269 of 690 fallback ends.
+  - It is the decided choice at 5 ends, each time as the only candidate. Three are chr11 NODE_11's right end, with chimp, orangutan and the true genome; earlier measurement showed that contig is chimeric. None of the 5 became a join. No output contains a join from an anchor to itself.
+  - It never ties for the top score, so it never blocks a decision.
+  - It is the runner-up of a decided end 7 times, and scores above 0 in 3 of them, all NODE_11's left end on chr11. With chimp and orangutan that end has a mutual join, which ignores the runner-up. With the true genome the end is decided but unjoined, and this runner-up rules out a one-sided join there.
 - **Length-matched route.** If the end has exactly one place, the code looks at each anchor reached. If that anchor's facing end also has exactly one place, and three more things hold, it adds the walk whose interior is closest to the distance d between the two places:
   - both places are on the same guide sequence;
   - they face each other (opposite directions);
@@ -146,7 +152,7 @@ It writes these files:
 - **Decision.** Every candidate walk is scored as in step 6 against every place of the end, keeping the best. An anchor's score is that of its best walk. The end is decided for the best anchor only if its score is above 0 and strictly above every other anchor's. An end with no place scores 0 everywhere, so it stays undecided.
 
 **Step 10. Joins.**
-- **10a. Mutual.** End e chose anchor B, entered in some orientation. The end of B that faces e is B's end on the entering side. If that end chose e's anchor, entered so that it faces e, the two are joined. Each end keeps its own walk.
+- **10a. Mutual.** End e chose anchor B, entered in some orientation. The end of B that faces e is B's end on the entering side. If that end chose e's anchor, entered so that it faces e, the two are joined. Each end keeps its own walk. B may be e's own anchor. That is what closes a circular genome covered by one anchor. An end whose fallback walk turns back into the same end also passes this test, with itself as the facing end.
 - **10b. One-sided (v9 only).** e's choice is also joined if all of the following hold:
   - the facing end of B chose nothing;
   - no end other than e chose it;
