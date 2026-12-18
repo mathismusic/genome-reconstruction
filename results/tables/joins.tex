@@ -1,0 +1,35 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Joins between contigs, scored against the truth. wrong: the two contigs joined are not neighbours in the truth. fill ok: the sequence put between two right neighbours matches the truth within 200 bp. RagTag fills with N, so it has no fill column; its joins are scored from its AGP by contig order along the truth. Totals are over the runs that finished.}
+\label{tab:joins}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Ours} & \multicolumn{3}{c}{GraphAligner} & \multicolumn{2}{c}{RagTag} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-10}
+Case & Guide & joins & wrong & fill ok & joins & wrong & fill ok & joins & wrong \\
+\midrule
+\multicolumn{10}{l}{\emph{Held-out cases}}\\
+Human chr2 & rat & 0 & 0 & 0 & 0 & 0 & 0 & 8 & 0 \\
+ & orangutan & 10 & 1 & 8 & 3 & 0 & 0 & 33 & 0 \\
+ & chimp & 20 & 0 & 17 & 3 & 0 & 1 & 56 & 0 \\
+Human chr11 & rat & 0 & 0 & 0 & t/o & t/o & t/o & 8 & 0 \\
+ & orangutan & 15 & 1 & 9 & 8 & 0 & 4 & 27 & 5 \\
+ & chimp & 19 & 1 & 16 & 13 & 0 & 9 & 35 & 2 \\
+Fly 2 & \emph{D. simulans} & 3 & 0 & 1 & 7 & 1 & 4 & 46 & 2 \\
+ & \emph{D. yakuba} & 0 & 0 & 0 & 3 & 0 & 2 & 37 & 2 \\
+\multicolumn{10}{l}{\emph{Development cases}}\\
+Human chr6 & rat & 0 & 0 & 0 & 3 & 0 & 1 & 20 & 0 \\
+ & orangutan & 9 & 0 & 7 & 2 & 0 & 1 & 43 & 1 \\
+ & chimp & 25 & 0 & 22 & 6 & 0 & 2 & 64 & 5 \\
+Fly 1 & \emph{D. simulans} & 11 & 0 & 2 & 6 & 0 & 4 & 30 & 0 \\
+ & \emph{D. yakuba} & 2 & 0 & 1 & 5 & 0 & 1 & 26 & 4 \\
+Syn3B & syn1.0 & 2 & 0 & 2 & 2 & 0 & 2 & -- & -- \\
+JKD6159 & \emph{S. aureus} AP024738 & 3 & 0 & 2 & 0 & 0 & 0 & -- & -- \\
+\multicolumn{10}{l}{\emph{Totals}}\\
+ & held-out & 67 & 3 & 51 & 37 & 1 & 20 & 250 & 11 \\
+ & development & 52 & 0 & 36 & 24 & 0 & 11 & 183 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}

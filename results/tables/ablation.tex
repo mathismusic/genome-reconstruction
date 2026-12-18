@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Ablation: also joining when only one contig end chooses the other (one-sided joins). Sums over all runs with a real guide other than rat. The one-sided rule was set after seeing every case, held-out ones included.}
+\label{tab:ablation}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & \multicolumn{7}{c}{joins and their fills} & \multicolumn{2}{c}{QUAST} \\
+\cmidrule(lr){2-8}\cmidrule(lr){9-10}
+Method & joins & right & wrong & fill ok & local & reloc. & broken & Mis. & local Mis. \\
+\midrule
+Ours (v8) & 119 & 116 & 3 & 87 & 7 & 4 & 18 & 22 & 12 \\
++ one-sided joins & 139 & 135 & 4 & 94 & 12 & 5 & 24 & 30 & 14 \\
+\bottomrule
+\end{tabular}
+\end{table}
