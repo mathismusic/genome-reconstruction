@@ -18,6 +18,7 @@ CASES = [('held-out', [('human_chr2', 'Human chr2'), ('human_chr11', 'Human chr1
 MAIN = [('spades', 'SPAdes'), ('ragtag_default', 'RagTag$^\\dagger$'), ('graphaligner', 'GraphAligner'),
         ('spades_guide', 'SPAdes+guide'), ('v8', 'Ours')]
 OUT = 'results/tables'
+SHORT = {'S. aureus AP024738': 'S. aureus'}
 
 
 def guides(case):
@@ -50,7 +51,7 @@ def write(name, header, rows, latex_head, caption, colspec):
         for row in rows:
             f.write(f'| **{row}** |' + ' |' * (n - 1) + '\n' if isinstance(row, str) else '| ' + ' | '.join(row) + ' |\n')
     with open(f'{OUT}/{name}.tex', 'w') as f:
-        f.write('\\begin{table}[t]\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{3.5pt}\n')
+        f.write('\\begin{table}[t]\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{2.5pt}\n')
         f.write(f'\\caption{{{caption}}}\n\\label{{tab:{name}}}\n\\begin{{tabular}}{{{colspec}}}\n\\toprule\n{latex_head}\\midrule\n')
         for row in rows:
             if isinstance(row, str): f.write(f'\\multicolumn{{{n}}}{{l}}{{\\emph{{{row}}}}}\\\\\n')
@@ -68,7 +69,7 @@ def main_table():
         rows.append('Held-out cases' if split == 'held-out' else 'Development cases')
         for case, label in cases:
             for i, g in enumerate(guides(case)):
-                rows.append([label if i == 0 else '', g] + [show(cell(case, g, m), k) for m, _ in MAIN for k in ('NGA50', 'misassemblies')])
+                rows.append([label if i == 0 else '', SHORT.get(g, g)] + [show(cell(case, g, m), k) for m, _ in MAIN for k in ('NGA50', 'misassemblies')])
     write('main', header, rows, head,
           'Assembly quality with a real guide genome. NGA50 in kb; Mis.: QUAST misassemblies (sequence joined across '
           '$\\geq$1 kb in the truth). t/o: did not finish; --: not run. $^\\dagger$RagTag fills gaps with N and QUAST '
@@ -88,7 +89,7 @@ def joins_table():
         rows.append('Held-out cases' if split == 'held-out' else 'Development cases')
         for case, label in cases:
             for i, g in enumerate(guides(case)):
-                row = [label if i == 0 else '', g]
+                row = [label if i == 0 else '', SHORT.get(g, g)]
                 for m, _, fill in M:
                     r = ROW[(case, g, m)]
                     for k in keys(fill):

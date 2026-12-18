@@ -66,7 +66,11 @@ def contiguity():
             ax.plot(xs, ys, 'o', color=COLOR[KEY[m]], ms=3.6, mew=0, zorder=3)
         if m == 'v8':
             for x, y in zip(xs, n50):
-                a1.annotate(f'{y:,.0f}', (x, y), xytext=(0, 3.5), textcoords='offset points', ha='center', fontsize=5.5, color='#222222')
+                case, g = COLS[round(x - off[m])][:2]
+                others = [int(row(case, g, o)['NGA50']) / 1000 for o in methods if o != m and row(case, g, o)['status'] == 'ok']
+                below = any(y < o <= 1.8 * y for o in others)  # a dot just above would sit under the label
+                a1.annotate(f'{y:,.0f}', (x, y), xytext=(0, -3.5 if below else 3.5), textcoords='offset points', ha='center',
+                            va='top' if below else 'bottom', fontsize=5.5, color='#222222')
     a1.set_yscale('log'); a1.set_ylim(10, 9000)
     style_axes(a1, 'Contiguity', 'NGA50 (kb)'); style_axes(a2, 'Errors', 'misassemblies')
     columns(a1, None); columns(a2, -0.2)
