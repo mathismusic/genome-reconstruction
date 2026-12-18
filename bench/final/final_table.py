@@ -8,6 +8,7 @@ import csv, os, re, subprocess, sys
 
 QUAST = os.path.expanduser('~/miniconda3/envs/cs466/bin/quast.py')
 FIX = 'bench/graph_method/out/v81_check'
+V9 = 'bench/graph_method/out/v9'  # v8 + one-sided joins
 HUMAN = [('rat', 'rat'), ('orangutan', 'orangutan'), ('chimp', 'chimp'), ('true genome', 'oracle')]
 FLY = [('D. simulans', 'dsim'), ('D. yakuba', 'dyak'), ('true genome', 'oracle')]
 CASES = [  # name, split, truth, SPAdes dir, baseline dir, case id prefix, guides (label, file key)
@@ -33,7 +34,7 @@ def assemblies(case):
     yield 'spades', '-', cid, sp + '/contigs.fasta', 'ok'
     for lab, key in guides:
         gid = cid if len(guides) == 1 else f'{cid}_{key}'
-        cells = [('v8', f'{FIX}/v8_{gid}/graph.fasta'), ('graphaligner', f'{FIX}/ga_{gid}/ga.fasta'),
+        cells = [('v9', f'{V9}/{gid}/graph.fasta'), ('v8', f'{FIX}/v8_{gid}/graph.fasta'), ('graphaligner', f'{FIX}/ga_{gid}/ga.fasta'),
                  ('ragtag_default', f'{d}/ragtag_{key}_default/ragtag.scaffold.fasta'),
                  ('ragtag_sensitive', f'{d}/ragtag_{key}_xs/ragtag.scaffold.fasta'),
                  ('spades_guide', f'{d}/spades_untrusted_{key}/contigs.fasta')]
@@ -66,8 +67,8 @@ QCOLS = [('contigs', '# contigs'), ('total_length', 'Total length'), ('NGA50', '
 
 def joins(m, gid, d, key):
     """joins, right partner, wrong partner, fill ok/local/relocation/broken, scorer."""
-    if m in ('v8', 'graphaligner'):
-        p = SCORE.get((m, gid))
+    if m in ('v9', 'v8', 'graphaligner'):
+        p = f'{V9}/{gid}/graph.score_v2.tsv' if m == 'v9' else SCORE.get((m, gid))
         rows = list(csv.DictReader(open(p), delimiter='\t')) if p and os.path.exists(p) else []
         right = [r for r in rows if r['verdict'] == 'correct']
         fill = [sum(r['fill'] == k for r in right) for k in ('ok', 'local', 'relocation', 'broken')]
