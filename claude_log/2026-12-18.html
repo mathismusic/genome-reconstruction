@@ -2321,4 +2321,33 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>The GraphAligner baseline differs from our use of GraphAligner (preset dbg vs vg; whole guide vs 21 kb stretches).</li>
 </ul>
 </details>
+<hr>
+<h2 id="joey-t28">joey-t28: results section drafted in Krishna's voice (paper/results_section.tex, also inserted in paper/report_draft.tex)</h2>
+<details open><summary><b>Crucial: the text claims "better than GraphAligner on human, not on fly", and every number in it leaves the rat guide out. Two totals differ from the ones quoted earlier in this log because of that.</b></summary>
+<p>Krishna: "yes draft the text in my voice." The section replaces the "--- results ---" placeholder: Baselines, Development and held-out, Does the guide help, Are the joins right, Why both ends must agree, What holds it back, three figures with short captions, one table. It needs <code>\usepackage{booktabs}</code>.</p>
+<p><b>How.</b> Every number was recomputed from results/summary.tsv and results/guide_backing.tsv with rat rows dropped, not copied from the earlier tables, because Krishna's genome list ignores rat and jill's main.tex and joins.tex still carry rat rows. That is why I built the table from summary.tsv instead of pasting hers. After reading the compiled pages I cut or reworded five sentences that stated a cause I had not measured (for example "RagTag places nearly every contig", "walk the wrong way through the repeat").</p>
+<table border="1"><tr><th>claim in the text</th><th>value (no rat)</th><th>earlier figure in this log</th></tr>
+<tr><td>GraphAligner joins / wrong / fill ok, development</td><td>21 / 0 / 10</td><td>24 / 0 / 11 (included chr6 rat: 3 joins, 1 fill ok)</td></tr>
+<tr><td>human runs where our NGA50 is above GraphAligner's</td><td>5 of 6 higher, 1 equal</td><td>"higher in 4, equal in 4" of 8 with rat; with rat the count is 5 higher, 3 equal</td></tr>
+<tr><td>ours: joins / right / wrong / fill ok, 12 runs</td><td>119 / 116 / 3 / 87</td><td>same</td></tr>
+<tr><td>GraphAligner: joins / wrong, 12 runs</td><td>58 / 1</td><td></td></tr>
+<tr><td>misassemblies, SPAdes vs ours, 12 runs</td><td>11 vs 22 (added: chr11 3, fly 8)</td><td>22 same</td></tr>
+<tr><td>human misassemblies, ours vs GraphAligner</td><td>7 vs 7</td><td></td></tr>
+<tr><td>fill ok of right joins, human: ours, GraphAligner</td><td>79 of 95; 17 of 35</td><td></td></tr>
+<tr><td>fill ok of right joins, fly: ours, GraphAligner</td><td>4 of 16; 11 of 20</td><td></td></tr>
+<tr><td>RagTag on its 10 runs: joins, wrong, misassemblies, N per 100 kb</td><td>397, 21, 47 (ours 19), 209 to 1,705</td><td></td></tr>
+<tr><td>one-sided ablation</td><td>+20 joins, +19 right, +1 wrong, misassemblies 22 to 30</td><td>"+20 right" was +20 joins</td></tr>
+<tr><td>breaks backed / joined: chimp, orangutan, D. simulans, D. yakuba</td><td>84/62 of 93; 63/31 of 93; 37/13 of 56; 24/1 of 56</td><td>total 208 / 107 same</td></tr>
+<tr><td>single guide alignment spans the break: human, fly</td><td>121 of 186; 11 of 112</td><td></td></tr>
+<tr><td>true genome as guide, chr6 NGA50</td><td>4,910 kb (chimp guide: 1,400)</td><td></td></tr></table>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>results section compiled alone (12 pt, 1 in margins, booktabs)</td><td>no error, no overfull box, no missing file; 4 pages; pages read</td></tr>
+<tr><td>whole draft compiled with a stand-in for style.sty</td><td>no error, no multiply-defined label, no overfull box; 15 labels, all distinct</td></tr></table>
+<p>Not verified: how QUAST treats runs of N when it computes NGA50, so the text only says RagTag's sequences contain N and that I read its NGA50 as an ordering. The sentence that the added fly misassemblies are in the walks is an inference (output is unchanged SPAdes contigs plus walks, and no fly join has a wrong neighbour), not a per-misassembly check.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>jill's results/tables/main.tex and joins.tex still contain rat rows; the paper text and my table leave rat out.</li><li>Metric example figures (fig:nma, fig:nga50, fig:gf) are referenced and do not exist.</li><li>No conclusion section yet. Check the GraphAligner sentence in Guided walks against the paper. Nothing of joey's is committed.</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t52"><summary><b>jill &middot; Crisper Human and Fly items for the cases list</b></summary>
+<p>Krishna asked for the Human and Fly items in the draft's cases list to be as short as the Syn3B and JKD6159 items. I rewrote them in the same shape: what the genome is, the windows used, the guides, and one identity figure each. I gave the text in chat. Dropped from the Fly item: the RefSeq accession and the assembly names and strains, which could go in a footnote. Facts are unchanged from Krishna's text.</p>
+</details>
 </body></html>
