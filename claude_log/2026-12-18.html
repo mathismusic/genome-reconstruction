@@ -2350,4 +2350,20 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <details open id="jill-t52"><summary><b>jill &middot; Crisper Human and Fly items for the cases list</b></summary>
 <p>Krishna asked for the Human and Fly items in the draft's cases list to be as short as the Syn3B and JKD6159 items. I rewrote them in the same shape: what the genome is, the windows used, the guides, and one identity figure each. I gave the text in chat. Dropped from the Fly item: the RefSeq accession and the assembly names and strains, which could go in a footnote. Facts are unchanged from Krishna's text.</p>
 </details>
+<hr>
+<details open id="jill-t53"><summary><b>jill &middot; Metric figures for the Metrics paragraph</b></summary>
+<p>Krishna asked for the explainer figures from yesterday in the Metrics paragraph, with any metric we don't use removed. The figures he meant are jack's, from 2026-12-17 evening:</p>
+<ul>
+<li><code>viz/ancestral/misassemblies.png</code>. Krishna answered it with "this is how you must explain".</li>
+<li><code>assembly_tracks.png</code>.</li>
+</ul>
+<p>I found them by searching the session transcripts for his metric questions. I redrew them rather than pasting them, for two reasons. They carry sentences and numbers, which the names-only rule forbids. And three of the four misassembly panels diagnose the old scaffolder, which is not in the paper.</p>
+<p>The new script is <code>bench/final/metric_figs.py</code> &rarr; <code>results/figs/metric_misassembly</code> and <code>metric_nga50</code>. Both use toy genomes.</p>
+<ul>
+<li>Misassembly: true genome 1-2-3-4 over an assembly 1-2-4-3, with crossing ribbons and two marks.</li>
+<li>NGA50: eight aligned blocks on the true genome, ribboned to the same blocks sorted by length. The dashed line is at 50% of the genome length. The block it crosses (26+18+14 &ge; 50) is NGA50.</li>
+</ul>
+<p>I checked both renders.</p>
+<p>Genome fraction is dropped from the list: it appears only in the appendix dump table (<code>full.tex</code>). I offered join accuracy as an optional third item, because the joins figure uses it. Commit: see git log.</p>
+</details>
 </body></html>
