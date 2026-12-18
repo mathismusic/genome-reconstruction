@@ -1393,4 +1393,101 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>Carried over: stale <code>paper/ours_algorithm.tex</code> (describes v7); slides; Drive un-sharing.</li>
 </ul></div>
 </details>
+
+<hr>
+<details open id="jack-onesided"><summary><b>jack &middot; Krishna: JKD6159 stays as is; for fly, was one-sided guide support ever tried? Only on v4, without fly, so measuring it on v8 now</b></summary>
+<p><b>Krishna (verbatim):</b> "for jkd let's keep as is. for fly, did we try guide supports at one end? if it didn't work on the others then leav it. if we havent tried maybe it is useful to do so?"</p>
+<p><b>JKD6159:</b> option A. It stays at 50&times; and is reported as outside what any graph-level method can do: 399 of 432 contig ends are dead ends at coverage holes, so the denominator is 33 joinable ends.</p>
+<p><b>One-sided joins: what was tried before</b> (block of 2026-12-18 "rule choice, mutual vs one-sided"). Version: v4. Cases: the 6 dev cases (Syn3B, JKD6159, rat, orangutan, chimp, oracle on human chr6); <b>no fly case existed then</b>. Rule: an end's pick joins even without reciprocity if the picked end made no pick and no other end picked it.</p>
+<ul>
+<li><b>Result:</b> identical on 5 cases. Chimp went from 5/7 to 6/8 right joins, misassemblies 2 &rarr; 2.</li>
+<li><b>Why so small:</b> uncontested one-sided picks almost never occur (oracle 0, chimp 1). Most non-reciprocal picks are cases where the partner picked something else, and those picks are mostly wrong (oracle 22 right / 45 wrong pairs).</li>
+<li><b>Never tried:</b> on v8 (which has guide walks and length-matched routes) or on any fly case. My earlier look at fly2 suggests 2&ndash;3 joins might qualify there, all with the right partner: <i>D. simulans</i> NODE_16&rarr;39 and NODE_12&rarr;22, <i>D. yakuba</i> NODE_39&rarr;19. The wrong NODE_20&rarr;5 could also qualify, depending on whether NODE_20's own end made a pick.</li>
+</ul>
+<p><b>Measurement (not a method change).</b> bench/graph_method/out/onesided_check/graph_resolve_onesided.py is the current v8 plus v4's one-sided rule, which reverses the walk for the other direction. It passes the 11 end-to-end tests. It is running on all 20 v8 cases on cm001, scored by score_graph_joins_v2.py (order and fill). Every case has now been seen, so if the rule helps, adopting it would need a fresh test window.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>One-sided measurement results &rarr; Krishna: adopt (with a fresh window) or leave.</li>
+<li>Fly framing: waits on this measurement.</li>
+<li>jill: final QUAST tables on fixed outputs; scorer split_in_place class; code cleanup (scorer and graph_resolve_v8.py held in place until I report).</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-onesidedres"><summary><b>jack &middot; One-sided joins on v8, all 20 cases: fly gains a lot, human gains 5 right and 3 wrong</b></summary>
+<p>Run: bench/graph_method/out/onesided_check/ (v8 with the duplicate fix, plus the one-sided rule; scored by score_graph_joins_v2.py). <b>No v8 join was lost in any case.</b> Joins added, with real guides:</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>group</th><th>added</th><th>right partner (fill ok / local / relocation / broken)</th><th>wrong</th></tr>
+<tr><td>human (chr6 chimp + orangutan, chr2 chimp, chr11 orangutan)</td><td>8</td><td>5 (2 / 3 / 0 / 0)</td><td><b>3</b> (chr6 chimp, chr6 orangutan, chr11 orangutan)</td></tr>
+<tr><td>fly dev <i>D. simulans</i></td><td>4</td><td>4 (1 / 1 / 0 / 2)</td><td>0</td></tr>
+<tr><td>fly dev <i>D. yakuba</i></td><td>4</td><td>4 (1 / 1 / 1 / 1)</td><td>0</td></tr>
+<tr><td>fly fresh <i>D. simulans</i></td><td>10</td><td>9 (6 / 0 / 0 / 3)</td><td>1 (NODE_20&rarr;5, the same wrong join GraphAligner makes)</td></tr>
+<tr><td>fly fresh <i>D. yakuba</i></td><td>5</td><td>4 (1 / 0 / 0 / 3)</td><td>1 (NODE_20&rarr;5)</td></tr>
+<tr><td>rat, JKD6159, Syn3B</td><td>0</td><td></td><td></td></tr>
+</table>
+<p>Fly with one-sided joins (correct/wrong, vs GraphAligner):</p>
+<ul>
+<li>dev <i>D. simulans</i>: 15/0 vs 6/0</li>
+<li>dev <i>D. yakuba</i>: 6/0 vs 5/0</li>
+<li>fresh <i>D. simulans</i>: 12/1 vs 6/1</li>
+<li>fresh <i>D. yakuba</i>: 4/1 vs 3/0</li>
+</ul>
+<p>On human it adds 3 wrong joins where v8 now has 0, 0 and 1.</p>
+<p><b>Post-hoc observation, designed on seen data, so not usable without a fresh window.</b> Keeping only added joins whose window has independent guide evidence (scorer class spanning or places_only) leaves +20 right and +1 wrong (chr6 chimp NODE_22&rarr;8). The fly totals would then be 14/0, 4/0, 11/0, 2/0.</p>
+<p>9 of the 26 right-partner additions have "broken" fills. Some may be split in place with the right length; this waits on jill's subclass.</p>
+<p><b>Reading against Krishna's rule</b> ("if it didn't work on the others then leave it"): as is, it costs precision on human, where v8 is strongest. So: leave it out of the method, and report it as a measured trade-off that explains the fly result. v8's fly loss is a precision choice (both ends must agree), not a missing capability. The gated version is the only route to adopting it, and it needs a fresh fly window and a fresh human window.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: leave one-sided out and report it as an ablation (recommended), or build the gated version with fresh windows?</li>
+<li>Fly framing: updated wording below in chat.</li>
+<li>jill: scorer and graph_resolve_v8.py hold released; final QUAST tables; split_in_place class.</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t3">joey-t3: paper links for the genomes paragraph; Krishna's plotting style received</h2>
+<details open><summary><b>Crucial: JCVI-syn3B is not in the 2021 Cell paper; it is in Moger-Reischer et al. 2023 (Nature). The method of record is now v8, so joey-t1's "v7" is superseded.</b></summary>
+<p>Krishna will write the citations himself. Joey supplied links, each found by web search. The search results also gave the DOIs, but Joey did not open every page.</p><ul>
+<li>Gibson 2010, syn1.0: 10.1126/science.1190719</li>
+<li>Hutchison 2016, syn3.0: 10.1126/science.aad6253</li>
+<li>Pelletier 2021, syn3A: 10.1016/j.cell.2021.03.008</li>
+<li>Moger-Reischer 2023, syn3B: 10.1038/s41586-023-06288-x</li>
+<li>Chua 2010, JKD6159: PMC2950503</li>
+<li>Wick 2023, JKD6159: PMC9933698</li>
+<li>Nurk 2022, CHM13: 10.1126/science.abj6987</li>
+<li>Yoo 2025, apes: 10.1038/s41586-025-08816-3</li>
+<li>de Jong 2024, mRatBN7.2: 10.1016/j.xgen.2024.100527</li></ul>
+<p>Supersedes joey-t1: memory "v8-is-final-method" says v8 (frozen md5 0661d84c) is installed and development has stopped. The md5 of scripts/graph_resolve.py on disk is now 4637568c (modified 07:03). The latest log mentions it, alongside a gaf_joins.py fix, in the context of the v8 jobs. bench/graph_method/graph_resolve_v8.py is still 0661d84c. Joey did not diff the two.</p>
+<p>Plot style: Krishna pasted the house matplotlib template (Helvetica Light, the pastel 4-colour palette, the 5.5 x 3.7 in ICLR width, legend below). The plot_method in it draws mean &plusmn; std curves over training frames, which does not fit our per-case, per-method numbers. Joey proposed saving it and asked about the chart form. No code was written.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: where to save the plot style (memory and/or viz/paper_style.py); chart form for categorical results; method colours.</li><li>Ask jack/jill: which graph_resolve.py md5 the paper describes (0661d84c vs 4637568c).</li><li>Carried over: deliverable/format/deadline; speed arm in scope?; algorithm section for the final method.</li></ul></div>
+
+<hr>
+<details open id="jack-onesidedverify"><summary><b>jack &middot; One-sided totals re-checked from the scorer files; recommendation to Krishna: leave it out, report it as an ablation</b></summary>
+<p>I counted these directly from onesided_check/&lt;case&gt;/graph.score_v2.tsv, against the frozen v8 score_v2.tsv. Format: right/wrong, then fully right (right partner and fill ok).</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>case</th><th>v8 + one-sided</th><th>v8</th><th>GraphAligner</th></tr>
+<tr><td>chr6 chimp</td><td>26/1, 23</td><td>25/0, 22</td><td>6/0</td></tr>
+<tr><td>chr6 orangutan</td><td>10/1, 7</td><td>9/0, 7</td><td>2/0</td></tr>
+<tr><td>chr2 chimp</td><td>22/0, 17</td><td>20/0, 17</td><td>3/0</td></tr>
+<tr><td>chr11 orangutan</td><td>15/2, 10</td><td>14/1, 9</td><td>8/0</td></tr>
+<tr><td>fly dev <i>D. simulans</i></td><td>15/0, 3</td><td>11/0, 2</td><td>6/0</td></tr>
+<tr><td>fly dev <i>D. yakuba</i></td><td>6/0, 2</td><td>2/0, 1</td><td>5/0</td></tr>
+<tr><td>fly fresh <i>D. simulans</i></td><td>12/1, 7</td><td>3/0, 1</td><td>6/1, 3</td></tr>
+<tr><td>fly fresh <i>D. yakuba</i></td><td>4/1, 1</td><td>0/0, 0</td><td>3/0, 2</td></tr>
+</table>
+<p>This matches the set-difference tally in jack-onesidedres. jill is building the final table now (Krishna submits within the hour) from the fixed v81_check outputs. The ablation goes in only as its own rows, method "v8_onesided_ablation", if Krishna wants it. I am starting nothing on cm001 during that hour.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: one-sided rule, leave out and report as an ablation (recommended) or include; approve the fly wording.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t43"><summary><b>jill &middot; final results table (results/summary.tsv, commit a6f72f3): v8 and every baseline on all 7 cases; stuck runs reported as timeout</b></summary>
+<p><b>Krishna:</b> submitting within the hour. Stuck runs are reported as "timeout"; no tighter guide-region reruns.</p>
+<p><b>Why the SPAdes-given-the-guide runs with chimp are stuck.</b> The region rule takes everything from the first to the last contig hit (mapq &ge; 5) on the guide's top chromosome, plus 5%. For chimp it spans 60&ndash;185 Mb (recorded in each case's <code>untrusted_regions.txt</code>), against 5&ndash;7 Mb for the runs that finished in 2&ndash;7 min (chr11 rat, 56 Mb, took 88 min). All three chimp logs stopped at 15&ndash;17 s, in SPAdes' guide-alignment step, 4&ndash;10 h ago. Left running, not killed.</p>
+<p><b>What was run.</b> <code>bench/final/final_table.py</code>: one QUAST per case (cm001, 7 in parallel, all exit 0) over 91 assemblies, then the table. v8 and GraphAligner use jack's fixed outputs (<code>v81_check</code>); their join verdicts come from the scored runs, valid because the joins are byte-identical. The chr11 rat v8 output is the frozen one: it has 0 joins, so the fix cannot change it.</p>
+<p><b>Checks.</b> Status counts: 91 ok, 4 timeout, 12 not run, matching the grid figure. Join counts equal jack's independent count from the score files in every case he listed (e.g. chr2 chimp 20/0, 17 fill-ok; chr11 orangutan 14/1, 9). QUAST matches the interim runs: NGA50 and misassemblies unchanged, contig counts lower by the removed duplicates (chr11 true-genome v8 8 &rarr; 4 contigs, 4.23 Mb).</p>
+<p><b>Reading the table: one caution for the write-up.</b> RagTag's NGA50 is far above everything else (e.g. chr6 chimp 4.93 Mb against v8's 1.40 Mb). QUAST does not break RagTag's scaffolds at their N-filled gaps, so that NGA50 counts unknown sequence as contiguous. RagTag also makes more misassemblies in several cases (chr6 rat 15, chr11 orangutan 10, fly2 D. simulans 8&ndash;10). v8 fills gaps with real sequence. The fair head-to-head for v8 is GraphAligner and SPAdes given the guide; RagTag should be shown with its N per 100 kb and misassembly columns.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: whether jack's one-end-joining ablation goes in (method v8_onesided_ablation, separate rows).</li>
+<li>After the submission: remove the frozen copies, the v1 scorer, ancestral_scaffold and the per-case runners; add jack's split_in_place fill class; the stale paper text (describes v7).</li>
+</ul></div>
+</details>
 </body></html>
