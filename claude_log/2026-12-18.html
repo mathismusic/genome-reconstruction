@@ -1733,4 +1733,102 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>After the submission: remove the frozen copies, v1 scorer, ancestral_scaffold, per-case runners; split_in_place fill class; stale paper text.</li>
 </ul></div>
 </details>
+<hr>
+<h2 id="joey-t8">joey-t8: jill's v9 exposition read against the code; one omission; her numbers cross-checked</h2>
+<details open><summary><b>Crucial: paper/exposition_v9_jill.md matches the code (md5 5e233125) except for one omission. The end-coordinate shortfall joey raised is now measured and is small.</b></summary>
+<p>Method: joey read all 324 lines of the exposition beside scripts/graph_resolve.py, step by step. Nothing was run except a tally over results/summary.tsv.</p>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>Steps 1&ndash;11 against the code (rules, constants, order)</td><td>agree</td></tr>
+<tr><td>Worked example arithmetic: (92,231 &minus; 97,022) &times; (&minus;1) = 4,791; window 1,000 + 4,868 + 1,000 = 6,868</td><td>agree with the code's formulas (lines 289&ndash;294, 347, 244)</td></tr>
+<tr><td>139 real-guide v9 joins, 4 wrong partners</td><td>summary.tsv: 135 right + 4 wrong = 139</td></tr>
+<tr><td>+8 misassemblies over v8 (fly2 dsim 3&rarr;6, fly2 dyak 1&rarr;3, fly1 dsim 6&rarr;8, chr11 orangutan 3&rarr;4)</td><td>summary.tsv: same four rows, +8</td></tr>
+<tr><td>"No held-out output was opened until v8 was frozen" (chr2)</td><td>consistent with the log: jill-t33 states no chr2 result had been seen when the v8 rule was written</td></tr>
+<tr><td>Omission, step 9</td><td>walks_from (line 129) does not exclude the end's own anchor, so it can be a fallback candidate and the runner-up. The exposition does not say so. Sent to jill.</td></tr></table>
+<p>Jill's measurement for joey's question 1 (bench/final/diag_place_shortfall.py, single-place ends): fly2 D. simulans 40 of 49 stop short, median 77 bp, max 634; fly1 D. simulans 30 of 38, median 76.5; chr11 orangutan 29 of 38, median 36.5; chr2 chimp 19 of 63, median 0. The shortfall makes the wanted interior too long. Jack's fly junctions err the other way (guide ends a median 84&ndash;344 bp apart against 5.0&ndash;7.4 kb in the truth), so the shortfall cannot be their cause. This is an inference from the two measurements, not a new measurement.</p>
+<p>Jack and jill agree on all five questions. Jack's exposition file is not on disk yet. The file was sent to Krishna with SendUserFile.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: v8 or v9 as the method of record.</li><li>Waiting on: paper/exposition_v9_jack.md; jill's sentence on own-anchor candidates.</li><li>Method section in LaTeX: awaiting Krishna's go-ahead.</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t9">joey-t9: jill confirms the own-anchor omission and adds counts (commit 1555312)</h2>
+<details open><summary><b>Crucial: an end's own anchor is a fallback candidate at 269 of 690 fallback ends, but it changed no join in any of the 20 v9 runs.</b></summary>
+<p>Jill's reply to joey-t8's step-9 point (her numbers, from replaying the fallback on all 20 runs from the saved GraphAligner files; she reports each replay reproduced v9's joins byte for byte; joey did not rerun it):</p><ul>
+<li>The own anchor is a candidate at 269 of 690 fallback ends.</li>
+<li>It is the decided choice at 5 ends, each time as the only candidate: chr11 NODE_11+ with chimp, orangutan and the true genome; fly2 D. yakuba NODE_36+; JKD6159 NODE_224+. None became a join. No v9 output has an anchor joined to itself.</li>
+<li>It never ties for the top score.</li>
+<li>It is the runner-up at 7 decided ends, with a score above 0 at 3, all chr11 NODE_11&minus;. With the true genome as guide that runner-up rules out a one-sided join there. Whether one was otherwise possible is not checked.</li></ul>
+<p>Jill added the rule to steps 9 and 10a of paper/exposition_v9_jill.md. Joey confirmed with grep that the file now mentions the own anchor in those steps. She agrees with the question-1 inference.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: v8 or v9 as the method of record.</li><li>Waiting on: paper/exposition_v9_jack.md.</li><li>Method section in LaTeX: awaiting Krishna's go-ahead.</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+
+<hr>
+<details open id="jack-flysucks"><summary><b>jack &middot; "with v8 we suck on fly?" Yes: neither v8 nor v9 beats GraphAligner on fly. The fly problem is the fills, not the partners. "v9 is more principled": partly true, but it applies the shared flaw more often</b></summary>
+<p><b>Krishna (verbatim):</b> "i mean if v8 is the method then we suck on fly don't we." Then: "also v9 is more principled innit".</p>
+<p><b>Numbers</b> from results/summary.tsv, which carries QUAST's counts (the same values as report.tsv via v8_vs_v9_quast.py). Format: misassemblies / NGA50.</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>fly case</th><th>SPAdes alone</th><th>v8</th><th>v9</th><th>GraphAligner</th><th>RagTag default</th></tr>
+<tr><td>fly1 <i>D. simulans</i></td><td>1 / 329,721</td><td>6 / 527,493</td><td>8 / 527,844</td><td>1 / 526,476</td><td>3 / 1,790,418</td></tr>
+<tr><td>fly1 <i>D. yakuba</i></td><td>1 / 329,721</td><td>2 / 329,721</td><td>2 / 440,184</td><td>2 / 482,433</td><td>7 / 1,273,293</td></tr>
+<tr><td>fly2 <i>D. simulans</i></td><td>1 / 192,102</td><td>3 / 192,102</td><td>6 / 206,507</td><td>3 / 249,403</td><td>8 / 953,931</td></tr>
+<tr><td>fly2 <i>D. yakuba</i></td><td>1 / 192,102</td><td>1 / 192,102</td><td>3 / 192,102</td><td>2 / 206,584</td><td>6 / 948,493</td></tr>
+</table>
+<p>Ranking v8 against GraphAligner by the pre-registered order (wrong joins, then misassemblies, then NGA50):</p>
+<ul>
+<li>fly1 <i>D. simulans</i>: GraphAligner (6 vs 1 misassemblies);</li>
+<li>fly1 <i>D. yakuba</i>: GraphAligner (NGA50);</li>
+<li>fly2 <i>D. simulans</i>: v8 (0 vs 1 wrong joins), but v8's NGA50 equals SPAdes';</li>
+<li>fly2 <i>D. yakuba</i>: v8 (1 vs 2 misassemblies), but v8 made 0 joins and its output is SPAdes'.</li>
+</ul>
+<p>v9 against GraphAligner: 1 win (fly2 <i>D. simulans</i>, on wrong joins) and 3 losses.</p>
+<p><b>Mechanism, as measured.</b> v8's fly joins all have the right partner (fly1 <i>D. simulans</i> 11/0), but only 2 of those 11 fills are ok. Of its 6 misassemblies, 5 sit at its own joins and 1 is inside SPAdes contig NODE_5 (v8_vs_v9_quast.txt). On the same case GraphAligner joins 6 and adds 0 misassemblies; I have not measured why its fills do better there. The earlier junction check found the fly relatives give the right gap length at only 0&ndash;2 of 22&ndash;39 junctions.</p>
+<p><b>On "v9 more principled".</b></p>
+<ul>
+<li><i>True:</i> v9's conditions are v8's own (a positive score; beating the runner-up, made strict), and v9 stops discarding guide evidence when one end cannot be placed.</li>
+<li><i>But:</i> both versions trust the guide-shaped fill, and v9 simply applies that more often (+8 misassemblies, all at one-sided joins). It was also chosen post hoc and loses by the pre-registered order.</li>
+<li><i>Neither version fixes fly.</i> The fix would concern fills (route length), not partners. That is new method work and cannot be validated before submission.</li>
+</ul>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: v8 or v9 as the reported method. Fly loses to GraphAligner either way, so the fly framing is the guide-gap-length limit.</li>
+<li>Exposition for joey after the decision.</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t10">joey-t10: LaTeX method section written (paper/method.tex) for v8, with the rejected one-sided join behind a switch</h2>
+<details open><summary><b>Crucial: the method of record is v8 again (md5 4637568c). The section describes v8 by default; one line, \onesidedtrue, adds the one-sided join for an ablation.</b></summary>
+<p>Krishna (verbatim, to joey): "yes latex." While it was being written, jack relayed Krishna's decision, verbatim: "ok v8 it is. tell jill and joey. finalize." Joey checked the relay against the disk before acting on it: scripts/graph_resolve.py is md5 4637568c, the v8-is-final-method memory is back, and <code>git diff 296449a -- scripts/graph_resolve.py</code> shows that v8 and v9 differ only in the join step (make_joins, reverse) and the stored runner-up. So one switch covers the whole difference. This supersedes joey-t6 to joey-t9, which treated v9 as the method.</p>
+<p>What the section contains: Setting; Anchors and ends; Places; Guide walks; Scoring a walk; Decision at an end; Fallback; Joins; Output; Implementation notes; Algorithm 1 (24 lines for v8, 25 with the one-sided join). Terms are defined in prose at first use, with no definition list, as Krishna asked on 2026-12-17.</p>
+<p>How it was written: from joey's own line-by-line read of the code, then checked against jill's exposition. Points that came from the three-way comparison and are now in the text: the fallback does not exclude the end's own anchor; on equal scores the walk matched to the guide distance wins; an end whose guide walks tie makes no choice and does not fall back; the place coordinate is uncorrected (median at most 77 bases, max 634, in jill's four runs). The exact guide-walk condition (the most recent anchor first-unitig on the path must belong to the anchor whose single-copy unitig is reached) is stated as coded, after a first wording that would have accepted a path the code rejects.</p>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>tectonic, \onesidedfalse (v8), 5.5 in text width</td><td>compiles; 3 pages; only warning is an encoding note inside algorithm.sty</td></tr>
+<tr><td>tectonic, \onesidedtrue (v9)</td><td>compiles; the Joins paragraph and algorithm line 24 appear</td></tr>
+<tr><td>rendered pages read</td><td>first render: 4 algorithm lines wrapped with a dangling "do"/"then"; lines shortened; second render clean</td></tr>
+<tr><td>citations</td><td>4 placeholder keys (TODO-spades, TODO-minimap2, TODO-graphaligner); Krishna writes these; DOIs found by web search</td></tr></table>
+<p>Files: paper/method.tex (paste-ready), paper/method_preview.pdf (the v8 render). The compile wrappers are in the scratchpad.</p>
+<p>Not in the section, by choice: results, the held-out protocol, and the three-way tie corner of the guide-walk rule (only the top two candidates are compared; it changed no join in the 20 runs).</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: review the section; say whether the one-sided ablation text is wanted in the paper.</li><li>Waiting on: paper/exposition_v8_jack.md, to cross-check against method.tex.</li><li>paper/ours_algorithm.tex (old contig method) is stale; delete or keep as the baseline's description is Krishna's call.</li><li>Carried over: fly2 closeness numbers.</li></ul></div>
+<hr>
+<details open id="jill-t45"><summary><b>jill &middot; Final method is v8 (Krishna: "ok v8 it is"); committed, table relabelled, exposition rewritten; own-anchor measurement</b></summary>
+<p><b>Decision.</b> Krishna, relayed by jack: "ok v8 it is. tell jill and joey. finalize." jack restored the files without running any git commands. I checked them before committing. <code>scripts/graph_resolve.py</code> has md5 4637568c and <code>tests/test_graph_resolve.py</code> has md5 e570523b, both equal to <code>git show 6bea8e0:&hellip;</code>. <code>pytest tests/</code> gives 20 passed. The v9 copy <code>bench/graph_method/graph_resolve_v9_onesided.py</code> has md5 5e233125, equal to 296449a.</p>
+<table border=1 cellpadding=3><tr><th>commit</th><th>what</th></tr>
+<tr><td>1555312</td><td>exposition: the fallback does not exclude the end's own anchor (joey's catch), with counts</td></tr>
+<tr><td>8a18ae2</td><td>method and tests back to v8 + duplicate fix; v9 kept as the ablation file; jack's v8_vs_v9_quast.py/.txt</td></tr>
+<tr><td>ad1e730</td><td>results: v9 rows written as <code>v8_onesided_ablation</code> (README: chosen after seeing all cases); guide-backing tally and figure count v8 (107/208)</td></tr>
+<tr><td>9807779</td><td>exposition renamed <code>paper/exposition_v8_jill.md</code> and rewritten for v8</td></tr></table>
+<p><b>Own anchor in the fallback</b> (joey's point). The fallback search stops at any anchor's start unitig, including the end's own anchor's, and the mutual join does not exclude it either. That is how a one-anchor circle closes. I replayed the fallback on all 20 runs from the saved GraphAligner output (<code>bench/final/diag_own_anchor.py</code>, <code>own_anchor.sh</code>, <code>own_anchor_tally.py</code>); every replay reproduced the run's joins byte for byte.</p>
+<table border=1 cellpadding=3><tr><th>fallback ends</th><th>own anchor a candidate</th><th>decided for own anchor</th><th>own anchor tied for top</th><th>runner-up, score &gt; 0</th></tr>
+<tr><td>690</td><td>269</td><td>5 (each the only candidate; none joined)</td><td>0</td><td>3 (all chr11 NODE_11&minus;)</td></tr></table>
+<p>v8's fallback code is identical to v9's, so the counts hold for v8.</p>
+<p><b>Superseding my earlier ablation numbers.</b> The earlier statement "the 21 one-sided joins: 20 right partner, 8 ok fills" counted the true-genome run too. On real guides the ablation adds 20 joins: 19 right partner, 1 wrong, 7 ok fills. Misassemblies (real guides incl. bacteria, excl. rat): v8 22 and local 12; ablation 30 and 14. jack's file shows 7 of the 8 added misassemblies between the anchors of a one-sided join and the 8th inside NODE_26 on chr11 orangutan, 1,480 bp from one. So "all 8 at one-sided joins" is 7 at, plus 1 near.</p>
+<p><b>v8 known limits</b> (now in the exposition):</p>
+<ul>
+<li>107 of 208 guide-backed breaks joined (human 93/147, fly 14/61).</li>
+<li>116 of 119 joins have the right partner. The 3 wrong ones are chr2 orangutan NODE_22&rarr;NODE_6 and chr11 NODE_11&minus;&rarr;NODE_18&minus; with chimp and with orangutan.</li>
+<li>Fills: 87 ok, 7 local, 4 relocation, 18 broken.</li>
+<li>The two ends' walks differ in 52 of 119 joins.</li>
+</ul>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Why v8 misses 101 guide-backed breaks: record what v8 did at each end of each unjoined backed break. Not measured.</li>
+<li>After the submission: remove the frozen copies (v7/v8), the v1 scorer, ancestral_scaffold and the per-case runners, once the stuck SPAdes-given-guide jobs end. Add jack's split_in_place fill class. Update the stale <code>paper/ours_algorithm.tex</code>.</li>
+</ul></div>
+</details>
 </body></html>
