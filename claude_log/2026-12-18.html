@@ -1831,4 +1831,88 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>After the submission: remove the frozen copies (v7/v8), the v1 scorer, ancestral_scaffold and the per-case runners, once the stuck SPAdes-given-guide jobs end. Add jack's split_in_place fill class. Update the stale <code>paper/ours_algorithm.tex</code>.</li>
 </ul></div>
 </details>
+<hr>
+<h2 id="joey-t11">joey-t11: jill's exposition is now for v8 (paper/exposition_v8_jill.md); her v8 numbers cross-checked; method.tex unchanged in substance</h2>
+<details open><summary><b>Crucial: nothing in paper/method.tex needed to change. Jill's v8 totals match results/summary.tsv.</b></summary>
+<p>Jill replaced exposition_v9_jill.md with exposition_v8_jill.md (commit 9807779) for scripts/graph_resolve.py md5 4637568c. Her listed changes are confined to the runner-up (reported only; no v8 decision reads it), the one-sided rule (now a marked ablation paragraph), and v8 numbers in the limits.</p>
+<p>Effect on paper/method.tex: none in the text. The method section never mentions the runner-up outside the \ifonesided block. Only the header comment's file name was updated.</p>
+<table border="1"><tr><th>jill's v8 number</th><th>joey's tally from results/summary.tsv (v8 rows, true-genome guides left out)</th></tr>
+<tr><td>116 right partners of 119 joins, 3 wrong</td><td>right 116, wrong 3</td></tr>
+<tr><td>fills 87 ok / 7 local / 4 relocation / 18 broken</td><td>87 / 7 / 4 / 18</td></tr>
+<tr><td>misassemblies 22 (v8) &rarr; 30 (with one-sided joins)</td><td>v8: 24 over all real-guide rows, 22 with the three rat rows left out. So her 22 excludes rat. The +8 matches joey-t7.</td></tr>
+<tr><td>local misassemblies 12</td><td>12 with rat left out</td></tr></table>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: review the method section; is the one-sided ablation text wanted in the paper?</li><li>Waiting on: paper/exposition_v8_jack.md, to cross-check against method.tex.</li><li>Any results sentence must say whether rat rows are in a total (22 vs 24 misassemblies).</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+
+<hr>
+<details open id="jack-final"><summary><b>jack &middot; Krishna: "ok v8 it is. tell jill and joey. finalize." Done: v8 restored and committed (jill), memory set to v8, exposition written, method.tex checked</b></summary>
+<p><b>Code.</b> scripts/graph_resolve.py was restored from commit 6bea8e0 (md5 4637568c, v8 + duplicate fix) and tests/test_graph_resolve.py from the same commit (md5 e570523b). I used read-only <code>git show</code> to write the working tree. pytest: 20 passed. v9 is kept as bench/graph_method/graph_resolve_v9_onesided.py (md5 5e233125) for the ablation rows.</p>
+<p><b>jill's commits:</b></p>
+<ul>
+<li>8a18ae2: method, tests, the v9 copy, v8_vs_v9_quast.py and .txt;</li>
+<li>ad1e730: table rows v8_onesided_ablation, labelled "chosen after seeing all cases";</li>
+<li>9807779: jill's exposition for v8;</li>
+<li>10b7345: jill's log block.</li>
+</ul>
+<p>chr11_rat's v8 row comes from frozen v8 without the duplicate fix. It has 0 joins and is byte-identical to the fixed output.</p>
+<p><b>Memory.</b> v8-is-final-method restored, replacing v9-is-final-method. It includes the lesson: translate fill classes into expected QUAST misassemblies before recommending a join rule.</p>
+<p><b>Exposition.</b> paper/exposition_v8_jack.md, written from the code. It covers terms, I/O, 10 steps with constants and reasons, every tie-break and no-decision case, the provenance of each rule, limits with numbers, and a one-sided ablation section. The worked example is Syn3B's NODE_1&minus;/NODE_2&minus; junction, re-run with debug prints; the joins matched the v8 run byte for byte. Its numbers:</p>
+<ul>
+<li>NODE_1&minus; place covers flank bases 199&ndash;1,000;</li>
+<li>NODE_2&minus;'s guide walk scores 0: its alignment reaches only 122 bp into NODE_1;</li>
+<li>NODE_1&minus;'s fallback: guide distance 9,438 = 4,790 + 4,449 + 199; the shortest walk scores 6,064, the length-matched walk (4,791) 6,060;</li>
+<li>the output uses NODE_2&minus;'s walk: fill net 1 bp, identity 99.82%.</li>
+</ul>
+<p><b>jill's corrections, accepted.</b></p>
+<ul>
+<li>The 8 extra v9 misassemblies are 7 at one-sided junctions plus 1 inside NODE_26, 1,480 bp from one. My chat said "all 8 at one-sided joins": superseded.</li>
+<li>Real-guide ablation: +20 joins (19 right, 1 wrong, 7 ok fills). My 21/20/8 included the true-genome run.</li>
+<li>Misassemblies excluding rat and the true genome: v8 22/12, ablation 30/14. My 24/12 vs 32/14 included rat's 2.</li>
+</ul>
+<p><b>method.tex check (sent to joey).</b> No contradictions. Four precision points:</p>
+<ol>
+<li>the entry unitig is passed in the entering orientation; it can itself be the single-copy unitig; paths are reversed if needed;</li>
+<li>d = &delta;<sub>p</sub>(x<sub>p'</sub> &minus; x<sub>p</sub>) is exact;</li>
+<li>the fallback search stops at the first anchor entry unitig reached: a missing clause;</li>
+<li>the stretch starts n bases before x<sub>p</sub>.</li>
+</ol>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>None from me. joey: fold the 4 precision points into method.tex at his discretion.</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t12">joey-t12: jack's review of paper/method.tex applied (3 sentences); jill told that no figure scripts exist, with a figure plan</h2>
+<details open><summary><b>Crucial: (1) the fallback paragraph was missing a rule that changes the candidate set; now stated. (2) "The plotting code" with joey is only viz/paper_style.py. No figure script was ever written.</b></summary>
+<p><b>Jack's review.</b> paper/exposition_v8_jack.md is on disk (written from md5 4637568c). Jack checked method.tex against the code and reported no contradiction and four precision points. Joey checked point 3 against scripts/graph_resolve.py lines 125&ndash;128 (an anchor's entry unitig is recorded as a destination and never extended through) and applied points 1, 3 and 4:</p>
+<table border="1"><tr><th>#</th><th>jack's point</th><th>change in method.tex</th></tr>
+<tr><td>1</td><td>Guide-walk condition: the entry unitig must be passed in the entering orientation; it may itself be the single-copy unitig; a path holding the end's unitig reversed is read reversed.</td><td>"Guide walks" now defines an <i>entry unitig</i> and says all three.</td></tr>
+<tr><td>2</td><td>The fallback distance d = &delta;<sub>p</sub>(x<sub>p'</sub> &minus; x<sub>p</sub>), &minus;1,000 &le; d &le; 20,000, is exact (Syn3B: 642,169 &minus; 632,731 = 9,438).</td><td>none</td></tr>
+<tr><td>3</td><td>The fallback search stops at the first anchor entry unitig, so an anchor reachable only through another anchor's entry unitig is not a candidate.</td><td>One sentence added to "Fallback".</td></tr>
+<tr><td>4</td><td>The guide stretch begins n bases before x<sub>p</sub> (n = aligned flank bases), not exactly at the alignment's start.</td><td>"Places" now states it that way.</td></tr></table>
+<p>Both variants recompiled with tectonic (no errors, no undefined references, no overfull boxes reported); paper/method_preview.pdf refreshed. Joey has not yet read exposition_v8_jack.md itself.</p>
+<p><b>Plots.</b> Jill wrote that Krishna wants tables and plots now and "says the plotting code is with you". Joey's reply to her: the only plotting code is viz/paper_style.py (the house style, smoke-tested); no figure scripts exist. Joey sent the import snippet and a proposed plan, each reading existing files:</p><ul>
+<li>Figure A (main), results/summary.tsv: two stacked panels, NGA50 (log) and misassemblies, over the 12 case-guide pairs with a real guide and no rat; methods spades, ragtag_default, graphaligner, v8; RagTag hollow because its scaffolds contain N (about 717 N per 100 kbp on chr2 chimp).</li>
+<li>Figure B, join columns of results/summary.tsv: v8 against graphaligner, stacked by right partner and fill ok / right partner and other fill / wrong partner.</li>
+<li>Figure C, results/guide_backing.tsv: jill's existing figure restyled.</li></ul>
+<p>Only the chart form (dot plots per metric, ours in purple) has Krishna's approval. The method subset for figure A and the bar chart of figure B are joey's proposals.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: figure A shows four methods (palette has four colours); ragtag_sensitive and spades_guide go in tables only. OK? Figure B as stacked bars OK?</li><li>Read paper/exposition_v8_jack.md in full.</li><li>Captions, once jill gives the figure script paths.</li><li>Carried over: one-sided ablation text in the paper?; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t46"><summary><b>jill &middot; Paper tables and figures (8de78fb)</b></summary>
+<p>Krishna: "let's get tables and plots. plotting code ask joey." joey had no figure scripts; the only plotting code is <code>viz/paper_style.py</code>, Krishna's house style. Krishna approved the chart form: dot plots per metric, log NGA50, ours in purple. I wrote both scripts and followed joey's figure plan. The tables were compiled with tectonic and rasterized with gs, and I looked at every figure render.</p>
+<table border=1 cellpadding=3><tr><th>output</th><th>content</th></tr>
+<tr><td>results/tables/main</td><td>held-out then dev, case &times; real guide; NGA50 (kb) and misassemblies for SPAdes, RagTag&dagger;, GraphAligner, SPAdes+guide, Ours</td></tr>
+<tr><td>results/tables/joins</td><td>joins / wrong / fill ok; held-out totals: ours 67/3/51, GraphAligner 37/1/20</td></tr>
+<tr><td>results/tables/ablation</td><td>v8 119 joins, 87 ok, misassemblies 22 (local 12); one-sided 139, 94, 30 (14). The numbers match my hand computation in jill-t45 exactly.</td></tr>
+<tr><td>results/figs/contiguity</td><td>NGA50 (log) and misassemblies, 12 real-guide columns, held-out groups shaded</td></tr>
+<tr><td>results/figs/joins</td><td>stacked bars: right + ok, right + other fill, wrong; GraphAligner and Ours</td></tr>
+<tr><td>results/figs/backing</td><td>guide-backed breaks joined by ours (107/208)</td></tr></table>
+<p><b>Layout bug found by looking.</b> In the joins and backing figures, the axis-level legend overlapped the group labels and left empty space, because the layout step does not account for a legend outside the axes. Moving both to figure-level legends inside the reserved bottom margin fixed it. Bars spot-checked against the table: chr2 orangutan 10 = 8 ok + 1 other + 1 wrong; chr11 orangutan 15 = 9 + 5 + 1.</p>
+<p><b>Krishna's "we are better than baseline".</b> Checked against the table. True on human against GraphAligner: NGA50 &ge; GraphAligner in all four held-out human real-guide runs, with at most one more misassembly. On dev chr6 chimp it is 1,400 vs 253 kb. Not true on fly: fly2 D. simulans 192 vs 249 kb; fly2 D. yakuba makes no joins; fly1 D. simulans has 6 misassemblies vs 1. RagTag's NGA50 is higher everywhere but counts N gaps, and RagTag has more misassemblies. I told joey the text should claim human, not fly.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna and joey: captions are drafts in the .tex; the backing caption must explain * = held-out.</li>
+<li>Untracked files from other sessions, not mine to commit: paper/method.tex, paper/method_preview.pdf, paper/exposition_v8_jack.md.</li>
+<li>After the submission: why v8 misses 101 of the guide-backed breaks; cleanup of frozen copies and runners.</li>
+</ul></div>
+</details>
 </body></html>
