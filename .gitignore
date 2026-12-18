@@ -30,3 +30,4 @@ __pycache__/
 *.pyc
 bench/graphaligner/
 *.mp4
+results/quast/
