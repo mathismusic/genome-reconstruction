@@ -1,4 +1,4 @@
-case_guide	resolvable	guide_spanning	guide_places_only	guide_none	v8_joined	v8_joined_of_backed	v8_joined_of_unbacked	v9_joined	v9_joined_of_backed	v9_joined_of_unbacked
+case_guide	resolvable	guide_spanning	guide_places_only	guide_none	v8_joined	v8_joined_of_backed	v8_joined_of_unbacked	ablation_joined	ablation_joined_of_backed	ablation_joined_of_unbacked
 chr11_chimp	24	20	2	2	17	17/22	0/2	17	17/22	0/2
 chr11_orangutan	24	13	4	7	13	12/17	1/7	14	13/17	1/7
 chr11_rat missing

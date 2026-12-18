@@ -23,7 +23,8 @@
 ## Methods
 
 - `spades`: SPAdes contigs alone, no guide.
-- `v8`: ours (`scripts/graph_resolve.py`), resolving the SPAdes assembly graph with the guide.
+- `v8`: ours, the final method (`scripts/graph_resolve.py`), resolving the SPAdes assembly graph with the guide.
+- `v8_onesided_ablation`: ablation, not our method. v8 plus one-sided joins (`bench/graph_method/graph_resolve_v9_onesided.py`, called v9 during development). The rule was chosen after seeing all cases' results, held-out ones included, so its held-out rows are not a held-out test.
 - `graphaligner`: the guide aligned to the SPAdes graph with GraphAligner; joins are read off its paths (`scripts/gaf_joins.py`).
 - `ragtag_default`, `ragtag_sensitive`: RagTag scaffolding of the SPAdes contigs along the guide. The sensitive setting uses minimap2 asm20 and `-f 200`. RagTag fills gaps with N.
 - `spades_guide`: SPAdes given the guide region the contigs map to as `--untrusted-contigs`.

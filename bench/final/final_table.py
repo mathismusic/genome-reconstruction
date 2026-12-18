@@ -8,7 +8,8 @@ import csv, os, re, subprocess, sys
 
 QUAST = os.path.expanduser('~/miniconda3/envs/cs466/bin/quast.py')
 FIX = 'bench/graph_method/out/v81_check'
-V9 = 'bench/graph_method/out/v9'  # v8 + one-sided joins
+V9 = 'bench/graph_method/out/v9'  # ablation: v8 + one-sided joins (bench/graph_method/graph_resolve_v9_onesided.py)
+SHOWN = {'v9': 'v8_onesided_ablation'}  # method name written to the table
 HUMAN = [('rat', 'rat'), ('orangutan', 'orangutan'), ('chimp', 'chimp'), ('true genome', 'oracle')]
 FLY = [('D. simulans', 'dsim'), ('D. yakuba', 'dyak'), ('true genome', 'oracle')]
 CASES = [  # name, split, truth, SPAdes dir, baseline dir, case id prefix, guides (label, file key)
@@ -97,7 +98,7 @@ def collect():
         for m, lab, gid, f, st in assemblies(case):
             q = rep.get(label(m, gid), {})
             if st == 'ok' and not q: st = 'quast missing'
-            out.writerow([name, split, lab, m, st] + [q.get(k, '') for _, k in QCOLS] +
+            out.writerow([name, split, lab, SHOWN.get(m, m), st] + [q.get(k, '') for _, k in QCOLS] +
                          (joins(m, gid, d, keys.get(lab)) if st == 'ok' else [''] * 8))
     print('wrote results/summary.tsv')
 
