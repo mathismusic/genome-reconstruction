@@ -1,0 +1,137 @@
+PART 1. QUAST report.tsv (contigs / misassemblies / local misassemblies / NGA50)
+
+case        guide                                             v8                                v9
+fly1        fly_dsim                         33 / 6 / 3 / 527493               30 / 8 / 4 / 527844
+fly1        fly_dyak                         44 / 2 / 1 / 329721               43 / 2 / 1 / 440184
+fly1        fly_oracle                       6 / 2 / 1 / 2879297               6 / 2 / 1 / 2879297
+fly2        fly2_dsim                        63 / 3 / 0 / 192102               55 / 6 / 0 / 206507
+fly2        fly2_dyak                        69 / 1 / 0 / 192102               67 / 3 / 0 / 192102
+fly2        fly2_oracle                      6 / 1 / 1 / 2636131               6 / 1 / 1 / 2636131
+human_chr11 chr11_rat                        32 / 1 / 0 / 422711               32 / 1 / 0 / 422711
+human_chr11 chr11_orangutan                 15 / 3 / 5 / 1119988              13 / 4 / 5 / 1119988
+human_chr11 chr11_chimp                     10 / 2 / 0 / 1119617              10 / 2 / 0 / 1119617
+human_chr11 chr11_oracle                     4 / 1 / 0 / 4229094               4 / 1 / 0 / 4229094
+human_chr2  chr2_rat                         39 / 1 / 0 / 628694               39 / 1 / 0 / 628694
+human_chr2  chr2_orangutan                   29 / 1 / 0 / 628694               29 / 1 / 0 / 628694
+human_chr2  chr2_chimp                       17 / 1 / 0 / 688531               15 / 1 / 1 / 688531
+human_chr2  chr2_oracle                      4 / 1 / 0 / 3008371               4 / 1 / 0 / 3008371
+human_chr6  hs6_rat                          48 / 0 / 0 / 209897               48 / 0 / 0 / 209897
+human_chr6  hs6_orangutan                    38 / 0 / 0 / 305554               37 / 0 / 0 / 305554
+human_chr6  hs6_chimp                       19 / 0 / 0 / 1400416              18 / 0 / 0 / 1400416
+human_chr6  hs6_oracle                       3 / 0 / 0 / 4909843               2 / 0 / 0 / 4996983
+jkd6159     jkd                              242 / 2 / 3 / 20873               242 / 2 / 3 / 20873
+syn3b       syn3b                             1 / 1 / 0 / 543453                1 / 1 / 0 / 543453
+
+real guides, total misassemblies / local: v8 24 / 12   v9 32 / 14
+
+files QUAST was given:
+  fly_dsim           v8 bench/graph_method/out/v81_check/v8_fly_dsim/graph.fasta
+                     v9 bench/graph_method/out/v9/fly_dsim/graph.fasta
+  fly_dyak           v8 bench/graph_method/out/v81_check/v8_fly_dyak/graph.fasta
+                     v9 bench/graph_method/out/v9/fly_dyak/graph.fasta
+  fly_oracle         v8 bench/graph_method/out/v81_check/v8_fly_oracle/graph.fasta
+                     v9 bench/graph_method/out/v9/fly_oracle/graph.fasta
+  fly2_dsim          v8 bench/graph_method/out/v81_check/v8_fly2_dsim/graph.fasta
+                     v9 bench/graph_method/out/v9/fly2_dsim/graph.fasta
+  fly2_dyak          v8 bench/graph_method/out/v81_check/v8_fly2_dyak/graph.fasta
+                     v9 bench/graph_method/out/v9/fly2_dyak/graph.fasta
+  fly2_oracle        v8 bench/graph_method/out/v81_check/v8_fly2_oracle/graph.fasta
+                     v9 bench/graph_method/out/v9/fly2_oracle/graph.fasta
+  chr11_rat          v8 bench/heldout_chr11/out/v8_rat/graph.fasta
+                     v9 bench/graph_method/out/v9/chr11_rat/graph.fasta
+  chr11_orangutan    v8 bench/graph_method/out/v81_check/v8_chr11_orangutan/graph.fasta
+                     v9 bench/graph_method/out/v9/chr11_orangutan/graph.fasta
+  chr11_chimp        v8 bench/graph_method/out/v81_check/v8_chr11_chimp/graph.fasta
+                     v9 bench/graph_method/out/v9/chr11_chimp/graph.fasta
+  chr11_oracle       v8 bench/graph_method/out/v81_check/v8_chr11_oracle/graph.fasta
+                     v9 bench/graph_method/out/v9/chr11_oracle/graph.fasta
+  chr2_rat           v8 bench/graph_method/out/v81_check/v8_chr2_rat/graph.fasta
+                     v9 bench/graph_method/out/v9/chr2_rat/graph.fasta
+  chr2_orangutan     v8 bench/graph_method/out/v81_check/v8_chr2_orangutan/graph.fasta
+                     v9 bench/graph_method/out/v9/chr2_orangutan/graph.fasta
+  chr2_chimp         v8 bench/graph_method/out/v81_check/v8_chr2_chimp/graph.fasta
+                     v9 bench/graph_method/out/v9/chr2_chimp/graph.fasta
+  chr2_oracle        v8 bench/graph_method/out/v81_check/v8_chr2_oracle/graph.fasta
+                     v9 bench/graph_method/out/v9/chr2_oracle/graph.fasta
+  hs6_rat            v8 bench/graph_method/out/v81_check/v8_hs6_rat/graph.fasta
+                     v9 bench/graph_method/out/v9/hs6_rat/graph.fasta
+  hs6_orangutan      v8 bench/graph_method/out/v81_check/v8_hs6_orangutan/graph.fasta
+                     v9 bench/graph_method/out/v9/hs6_orangutan/graph.fasta
+  hs6_chimp          v8 bench/graph_method/out/v81_check/v8_hs6_chimp/graph.fasta
+                     v9 bench/graph_method/out/v9/hs6_chimp/graph.fasta
+  hs6_oracle         v8 bench/graph_method/out/v81_check/v8_hs6_oracle/graph.fasta
+                     v9 bench/graph_method/out/v9/hs6_oracle/graph.fasta
+  jkd                v8 bench/graph_method/out/v81_check/v8_jkd/graph.fasta
+                     v9 bench/graph_method/out/v9/jkd/graph.fasta
+  syn3b              v8 bench/graph_method/out/v81_check/v8_syn3b/graph.fasta
+                     v9 bench/graph_method/out/v9/syn3b/graph.fasta
+
+PART 2. Where each extensive misassembly is (from QUAST contigs_reports/*.stdout).
+NEW = in v9 but not in v8 (matched by QUAST's inconsistency value within the same case and guide).
+
+    fly_dsim         v8  walk_0    at   560347  relocation, inconsistency = 6942       inside NODE_5                  not at a join; nearest junction NODE_5-NODE_6 (v8 join) 55,741 bp away
+    fly_dsim         v8  walk_0    at   615861  relocation, inconsistency = 2142       between NODE_5 and NODE_6      v8 join (both versions)
+    fly_dsim         v8  walk_1    at   198049  relocation, inconsistency = 2103       between NODE_12 and NODE_13    v8 join (both versions)
+    fly_dsim         v8  walk_1    at   376678  relocation, inconsistency = 6141       between NODE_13 and NODE_9     v8 join (both versions)
+    fly_dsim         v8  walk_3    at   124915  relocation, inconsistency = 4869       between NODE_15 and NODE_19    v8 join (both versions)
+    fly_dsim         v8  walk_5    at    60918  relocation, inconsistency = 2589       between NODE_17 and NODE_11    v8 join (both versions)
+    fly_dsim         v9  walk_0    at   560347  relocation, inconsistency = 6942       inside NODE_5                  not at a join; nearest junction NODE_5-NODE_6 (v8 join) 55,741 bp away
+    fly_dsim         v9  walk_0    at   615861  relocation, inconsistency = 2142       between NODE_5 and NODE_6      v8 join (both versions)
+    fly_dsim         v9  walk_1    at   198049  relocation, inconsistency = 2103       between NODE_12 and NODE_13    v8 join (both versions)
+    fly_dsim         v9  walk_1    at   376678  relocation, inconsistency = 6141       between NODE_13 and NODE_9     v8 join (both versions)
+    fly_dsim         v9  walk_3    at   124915  relocation, inconsistency = 4869       between NODE_15 and NODE_19    v8 join (both versions)
+NEW fly_dsim         v9  walk_7    at   482356  relocation, inconsistency = 8522       between NODE_3 and NODE_7      one-sided join (v9 only)
+    fly_dsim         v9  walk_7    at  1010200  relocation, inconsistency = 2589       between NODE_11 and NODE_17    v8 join (both versions)
+NEW fly_dsim         v9  walk_7    at  1071041  relocation, inconsistency = 17774      between NODE_17 and NODE_16    one-sided join (v9 only)
+    fly_dyak         v8  walk_4    at   160243  relocation, inconsistency = 1212       between NODE_14 and NODE_26    v8 join (both versions)
+    fly_dyak         v8  walk_17   at   329721  relocation, inconsistency = 6942       inside NODE_5                  not at a join (SPAdes)
+    fly_dyak         v9  walk_4    at   160243  relocation, inconsistency = 1212       between NODE_14 and NODE_26    v8 join (both versions)
+    fly_dyak         v9  walk_17   at   329721  relocation, inconsistency = 6942       inside NODE_5                  not at a join (SPAdes)
+    fly_oracle       v8  walk_0    at   561451  relocation, inconsistency = 6942       inside NODE_5                  not at a join; nearest junction NODE_5-NODE_6 (v8 join) 55,741 bp away
+    fly_oracle       v8  walk_0    at   616965  relocation, inconsistency = 3975       between NODE_5 and NODE_6      v8 join (both versions)
+    fly_oracle       v9  walk_0    at   561451  relocation, inconsistency = 6942       inside NODE_5                  not at a join; nearest junction NODE_5-NODE_6 (v8 join) 55,741 bp away
+    fly_oracle       v9  walk_0    at   616965  relocation, inconsistency = 3975       between NODE_5 and NODE_6      v8 join (both versions)
+    fly2_dsim        v8  walk_0    at   201713  relocation, inconsistency = 1856       between NODE_10 and NODE_30    v8 join (both versions)
+    fly2_dsim        v8  walk_5    at   163590  relocation, inconsistency = 1043       between NODE_15 and NODE_21    v8 join (both versions)
+    fly2_dsim        v8  walk_33   at    54973  relocation, inconsistency = 8673       inside NODE_6                  not at a join (SPAdes)
+    fly2_dsim        v9  walk_0    at   201713  relocation, inconsistency = 1856       between NODE_10 and NODE_30    v8 join (both versions)
+    fly2_dsim        v9  walk_5    at   163590  relocation, inconsistency = 1043       between NODE_15 and NODE_21    v8 join (both versions)
+NEW fly2_dsim        v9  walk_9    at    83704  relocation, inconsistency = 6948       between NODE_20 and NODE_3     one-sided join (v9 only)
+NEW fly2_dsim        v9  walk_19   at    12421  relocation, inconsistency = 8662       between NODE_34 and NODE_1     one-sided join (v9 only)
+NEW fly2_dsim        v9  walk_19   at   436217  relocation, inconsistency = 7020       between NODE_1 and NODE_9      one-sided join (v9 only)
+    fly2_dsim        v9  walk_26   at    54973  relocation, inconsistency = 8673       inside NODE_6                  not at a join (SPAdes)
+    fly2_dyak        v8  walk_36   at    54973  relocation, inconsistency = 8673       inside NODE_6                  not at a join (SPAdes)
+NEW fly2_dyak        v9  walk_24   at    12421  relocation, inconsistency = 8662       between NODE_34 and NODE_1     one-sided join (v9 only)
+NEW fly2_dyak        v9  walk_24   at   436217  relocation, inconsistency = 7020       between NODE_1 and NODE_9      one-sided join (v9 only)
+    fly2_dyak        v9  walk_35   at    54973  relocation, inconsistency = 8673       inside NODE_6                  not at a join (SPAdes)
+    fly2_oracle      v8  walk_1    at   757767  relocation, inconsistency = 8673       inside NODE_6                  not at a join; nearest junction NODE_6-NODE_7 (v8 join) 55,401 bp away
+    fly2_oracle      v9  walk_1    at   757767  relocation, inconsistency = 8673       inside NODE_6                  not at a join; nearest junction NODE_6-NODE_7 (v8 join) 55,401 bp away
+    chr11_rat        v8  walk_1    at     4544  relocation, inconsistency = -128877    inside NODE_11                 not at a join (SPAdes)
+    chr11_rat        v9  walk_1    at     4544  relocation, inconsistency = -128877    inside NODE_11                 not at a join (SPAdes)
+    chr11_orangutan  v8  walk_0    at   123756  relocation, inconsistency = -128877    inside NODE_11                 not at a join; nearest junction NODE_11-NODE_18 (v8 join) 4,544 bp away
+    chr11_orangutan  v8  walk_0    at   128218  relocation, inconsistency = 883758     between NODE_11 and NODE_18    v8 join (both versions)
+    chr11_orangutan  v8  walk_11   at   427445  relocation, inconsistency = 1636       between NODE_24 and NODE_25    v8 join (both versions)
+    chr11_orangutan  v9  walk_0    at   123756  relocation, inconsistency = -128877    inside NODE_11                 not at a join; nearest junction NODE_11-NODE_18 (v8 join) 4,544 bp away
+    chr11_orangutan  v9  walk_0    at   128218  relocation, inconsistency = 883758     between NODE_11 and NODE_18    v8 join (both versions)
+NEW chr11_orangutan  v9  walk_5    at    17077  relocation, inconsistency = -22859     inside NODE_26                 not at a join; nearest junction NODE_22-NODE_26 (one-sided join, v9 only) 1,480 bp away
+    chr11_orangutan  v9  walk_9    at   427445  relocation, inconsistency = 1636       between NODE_24 and NODE_25    v8 join (both versions)
+    chr11_chimp      v8  walk_0    at   123756  relocation, inconsistency = -128877    inside NODE_11                 not at a join; nearest junction NODE_11-NODE_18 (v8 join) 4,544 bp away
+    chr11_chimp      v8  walk_0    at   128218  relocation, inconsistency = 883758     between NODE_11 and NODE_18    v8 join (both versions)
+    chr11_chimp      v9  walk_0    at   123756  relocation, inconsistency = -128877    inside NODE_11                 not at a join; nearest junction NODE_11-NODE_18 (v8 join) 4,544 bp away
+    chr11_chimp      v9  walk_0    at   128218  relocation, inconsistency = 883758     between NODE_11 and NODE_18    v8 join (both versions)
+    chr11_oracle     v8  walk_0    at     4544  relocation, inconsistency = -128877    inside NODE_11                 not at a join (SPAdes)
+    chr11_oracle     v9  walk_0    at     4544  relocation, inconsistency = -128877    inside NODE_11                 not at a join (SPAdes)
+    chr2_rat         v8  walk_21   at   628694  relocation, inconsistency = 949682     inside NODE_2                  not at a join (SPAdes)
+    chr2_rat         v9  walk_21   at   628694  relocation, inconsistency = 949682     inside NODE_2                  not at a join (SPAdes)
+    chr2_orangutan   v8  walk_15   at   628694  relocation, inconsistency = 949682     inside NODE_2                  not at a join (SPAdes)
+    chr2_orangutan   v9  walk_15   at   628694  relocation, inconsistency = 949682     inside NODE_2                  not at a join (SPAdes)
+    chr2_chimp       v8  walk_10   at   114206  relocation, inconsistency = 949682     inside NODE_2                  not at a join; nearest junction NODE_2-NODE_26 (v8 join) 628,694 bp away
+    chr2_chimp       v9  walk_8    at   114206  relocation, inconsistency = 949682     inside NODE_2                  not at a join; nearest junction NODE_2-NODE_26 (v8 join) 628,694 bp away
+    chr2_oracle      v8  walk_1    at  1065571  relocation, inconsistency = 1441       inside NODE_2                  not at a join; nearest junction NODE_34-NODE_2 (v8 join) 115,792 bp away
+    chr2_oracle      v9  walk_1    at  1065571  relocation, inconsistency = 1441       inside NODE_2                  not at a join; nearest junction NODE_34-NODE_2 (v8 join) 115,792 bp away
+    jkd              v8  walk_58   at      882  relocation, inconsistency = -4552      inside NODE_155                not at a join (SPAdes)
+    jkd              v8  walk_211  at     7404  relocation, inconsistency = 4995       inside NODE_99                 not at a join (SPAdes)
+    jkd              v9  walk_58   at      882  relocation, inconsistency = -4552      inside NODE_155                not at a join (SPAdes)
+    jkd              v9  walk_211  at     7404  relocation, inconsistency = 4995       inside NODE_99                 not at a join (SPAdes)
+    syn3b            v8  walk_0    at   321310  relocation, inconsistency = -1167      inside NODE_2                  not at a join; nearest junction NODE_1-NODE_2 (v8 join) 33,511 bp away
+    syn3b            v9  walk_0    at   321310  relocation, inconsistency = -1167      inside NODE_2                  not at a join; nearest junction NODE_1-NODE_2 (v8 join) 33,511 bp away
