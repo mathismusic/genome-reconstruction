@@ -1,0 +1,116 @@
+% Guide-ordered scaffolding ("ours"), exactly as implemented in scripts/ancestral_scaffold.py
+% (md5 a42b8d8c88d34beb9e153feef59f75cf, 2026-12-17). Compile: tectonic ours_algorithm.tex
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\newcommand{\Nrun}[1]{\texttt{N}^{#1}}
+
+\begin{document}
+
+\paragraph{Notation.} Intervals are 0-based and half-open, $|[x,y)|=y-x$, and $|c|$ is the length of
+sequence $c$. An \emph{alignment block} $b=(q_b,s_b,I_b,J_b)$ says that the interval $I_b=[x_b,y_b)$
+of contig $c_{q_b}$ aligns, on strand $s_b\in\{+,-\}$, to the interval $J_b=[u_b,v_b)$ of the guide.
+A \emph{placement} $p=(q_p,s_p,u_p,v_p,\kappa_p)$ puts one copy of contig $c_{q_p}$ on strand $s_p$
+at guide interval $[u_p,v_p)$; $\kappa_p\in[0,1]$ is the fraction of the contig its blocks cover.
+
+\begin{algorithm}[h]
+\caption{Guide-ordered scaffolding. The guide supplies order, orientation and copy number;
+every base of the output comes from the contigs.}
+\label{alg:scaffold}
+\begin{algorithmic}[1]
+\Require contigs $\mathcal{C}=\{c_1,\dots,c_n\}$; a single circular guide sequence $A$, $L=|A|$;
+  minimum alignment length $\ell_{\min}=400$; copy threshold $\tau=0.9$
+\Ensure one circular sequence $S$; the set $\mathcal{U}$ of unplaced contigs
+\State $\mathcal{B}\gets$ every local alignment of every $c\in\mathcal{C}$ to $A$ reported by
+  \texttt{minimap2 -x asm20 -c} (primary and secondary), keeping those whose alignment length
+  (matches, mismatches and gaps) is at least $\ell_{\min}$
+\Statex \Comment{choose where to cut the circular guide open}
+\State $\mathcal{P}_0\gets\textproc{KeepCopies}(\textproc{Group}(\mathcal{B}))$
+\State $a\gets\arg\max\{\,v_p-u_p : p\in\mathcal{P}_0,\ v_p-u_p<L/2\,\}$
+  \Comment{longest placement that does not wrap}
+\State $o\gets u_a$
+\ForAll{$b\in\mathcal{B}$} \Comment{rotate guide coordinates so that $o$ becomes $0$}
+  \State $u_b\gets(u_b-o)\bmod L$; \ $v_b\gets(v_b-o)\bmod L$
+  \If{$v_b\le u_b$}
+    \State $v_b\gets v_b+L$
+  \EndIf
+\EndFor
+\Statex \Comment{place contigs in the rotated frame}
+\State $p_1,\dots,p_k\gets\textproc{KeepCopies}(\textproc{Group}(\mathcal{B}))$, sorted by $u_p$
+\Statex \Comment{lay the placed contigs out in guide order}
+\State $S\gets\varepsilon$; \ $r\gets\bot$ \Comment{$r$: guide position where the previous placement ended}
+\For{$j=1$ \textbf{to} $k$}
+  \State $w\gets c_{q_{p_j}}$ if $s_{p_j}=+$, otherwise the reverse complement of $c_{q_{p_j}}$
+  \If{$r\neq\bot$}
+    \State $d\gets u_{p_j}-r$
+    \If{$d<0$} \Comment{overlaps the previous placement in the guide}
+      \State delete the first $\min(-d,\ |w|-1)$ bases of $w$
+    \ElsIf{$d>0$} \Comment{guide has $d$ bases here that no contig covers}
+      \State $w\gets\Nrun{d}\,w$ \Comment{a gap of the guide's length; no guide bases are copied}
+    \EndIf
+  \EndIf
+  \State $S\gets S\,w$; \ $r\gets v_{p_j}$
+\EndFor
+\State $\mathcal{U}\gets\{c_q\in\mathcal{C} : \text{no } p_j \text{ has } q_{p_j}=q\}$
+\State \Return $(S,\ \mathcal{U})$ \Comment{$S$ is reported as circular: its last base precedes its first}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{Grouping alignment blocks into placements, and deciding copy number.}
+\label{alg:group}
+\begin{algorithmic}[1]
+\Function{Group}{$\mathcal{B}$}
+  \State $\mathcal{P}\gets\emptyset$
+  \ForAll{contig $q$ and strand $s$ that occur in $\mathcal{B}$}
+    \State $b_1,\dots,b_m\gets$ the blocks with $(q_b,s_b)=(q,s)$, sorted by $u_b$
+    \State $G\gets\emptyset$ \Comment{blocks of the placement being built}
+    \For{$i=1$ \textbf{to} $m$}
+      \State $\omega_g\gets|I_{b_i}\cap I_g|$ for every $g\in G$
+      \If{$G\neq\emptyset$ \textbf{and} $\bigl(\sum_{g\in G}\omega_g>\tfrac12|I_{b_i}|$
+          \textbf{or} $\exists g\in G:\ \omega_g>\tfrac12|I_g|\bigr)$}
+        \State $\mathcal{P}\gets\mathcal{P}\cup\{\Call{Emit}{G}\}$; \ $G\gets\emptyset$
+          \Comment{$b_i$ re-uses part of the contig: another copy}
+      \EndIf
+      \State $G\gets G\cup\{b_i\}$
+    \EndFor
+    \State $\mathcal{P}\gets\mathcal{P}\cup\{\Call{Emit}{G}\}$
+  \EndFor
+  \State \Return $\mathcal{P}$
+\EndFunction
+\Statex
+\Function{Emit}{$G$} \Comment{blocks tiling different parts of a contig form one placement}
+  \State \Return $p$ with $(q_p,s_p)$ shared by $G$, \ $u_p=\min_{g\in G}u_g$, \
+    $v_p=\max_{g\in G}v_g$, \ $\kappa_p=\bigl|\bigcup_{g\in G}I_g\bigr|\,/\,|c_{q_p}|$
+\EndFunction
+\Statex
+\Function{KeepCopies}{$\mathcal{P}$}
+  \State $p^\star_q\gets\arg\max\{\kappa_p : p\in\mathcal{P},\ q_p=q\}$ for every contig $q$
+  \State \Return $\{\,p\in\mathcal{P} : p=p^\star_{q_p}\ \textbf{or}\ \kappa_p\ge\tau\,\}$
+    \Comment{partial match = repeat inside the contig}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Details needed to reproduce the implementation exactly.}
+\begin{enumerate}
+  \item Alignments: minimap2 2.31-r1302, \texttt{-x asm20 -c}, default secondary-alignment settings.
+    The alignment length is column 11 of the PAF record.
+  \item Ties. Blocks of one $(q,s)$ with equal $u_b$ stay in minimap2's output order. In $\arg\max$
+    the first maximal element wins; placements are enumerated by contig name, then strand ($+$ before $-$),
+    then increasing $u_p$. Sorting by $u_p$ is stable.
+  \item $r$ is set to $v_{p_j}$ even when $v_{p_j}<r$, that is, when $p_j$ lies inside the
+    previous placement.
+  \item The trim length and the gap length are guide distances, used as estimates of
+    contig overlap and of missing sequence. Gaps are not capped. The wrap-around junction from the
+    last placement back to the first gets no gap.
+  \item The guide is assumed to be one circular sequence. With several guide sequences, their
+    coordinates are not offset from one another. With a linear guide or a sub-region of one, the cut
+    point $o$ can fall inside the region being assembled.
+\end{enumerate}
+
+\end{document}

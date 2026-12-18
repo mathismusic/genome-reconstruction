@@ -1,0 +1,168 @@
+{
+ "start": {
+  "contig": "NODE_15",
+  "piece": "500829",
+  "len": 20137,
+  "contig_len": 128093
+ },
+ "steps": [
+  {
+   "piece": "160169",
+   "len": 87,
+   "copies": 2,
+   "exits_before": 1,
+   "contigs": [
+    "NODE_5"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "466365",
+   "len": 195,
+   "copies": 1,
+   "exits_before": 2,
+   "contigs": [
+    "NODE_145"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "515021",
+   "len": 86,
+   "copies": 13,
+   "exits_before": 1,
+   "contigs": [
+    "NODE_1",
+    "NODE_12",
+    "NODE_13",
+    "NODE_2",
+    "NODE_35",
+    "NODE_5"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "515015",
+   "len": 89,
+   "copies": 11,
+   "exits_before": 2,
+   "contigs": [
+    "NODE_1",
+    "NODE_12",
+    "NODE_2",
+    "NODE_5"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "97321",
+   "len": 83,
+   "copies": 4,
+   "exits_before": 2,
+   "contigs": [
+    "NODE_1",
+    "NODE_2"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "137429",
+   "len": 257,
+   "copies": 1,
+   "exits_before": 2,
+   "contigs": [
+    "NODE_104"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "514649",
+   "len": 78,
+   "copies": 14,
+   "exits_before": 1,
+   "contigs": [
+    "NODE_14",
+    "NODE_2"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "514655",
+   "len": 83,
+   "copies": 11,
+   "exits_before": 2,
+   "contigs": [
+    "NODE_14"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "514661",
+   "len": 87,
+   "copies": 11,
+   "exits_before": 1,
+   "contigs": [
+    "NODE_14",
+    "NODE_17"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "514667",
+   "len": 78,
+   "copies": 17,
+   "exits_before": 1,
+   "contigs": [
+    "NODE_13",
+    "NODE_14",
+    "NODE_17",
+    "NODE_35"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "514673",
+   "len": 87,
+   "copies": 18,
+   "exits_before": 1,
+   "contigs": [
+    "NODE_13",
+    "NODE_14",
+    "NODE_17",
+    "NODE_35"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "463805",
+   "len": 361,
+   "copies": 1,
+   "exits_before": 2,
+   "contigs": [
+    "NODE_65"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "26597",
+   "len": 79,
+   "copies": 3,
+   "exits_before": 1,
+   "contigs": [
+    "NODE_177"
+   ],
+   "one_copy_long": false
+  },
+  {
+   "piece": "502663",
+   "len": 22020,
+   "copies": 1,
+   "exits_before": 2,
+   "contigs": [
+    "NODE_23"
+   ],
+   "one_copy_long": true
+  }
+ ],
+ "end_contig_len": 54240
+}

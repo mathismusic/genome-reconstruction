@@ -1,0 +1,16 @@
+# Human (CHM13 v1.1 chr6) pieces around each knot, 0-based half-open [start, end).
+# Repeat-unit boundaries are where the Flye edges map (edges mapped to ref/mhc_pad500k.fa with
+# minimap2 -x asm20 -c, PAF positions + 27,881,546); flanks are 20 kb on each side.
+# knot  piece   start     end       what
+drb     L       32323732  32343732  20 kb flank left of copy A (towards HLA-DRB9)
+drb     A       32343732  32355435  copy A: edge_2's 6.3%-diverged copy, overlaps HLA-DRB3
+drb     mid     32355435  32407478  edge_3: stretch between the copies (HLA-DRB2 pseudogene)
+drb     B       32407478  32419148  copy B: edge_2 itself, overlaps HLA-DRB1
+drb     R       32419148  32439148  20 kb flank right of copy B
+rccx    L       31813737  31833737  20 kb flank left of module 1
+rccx    M1      31833737  31866465  RCCX module 1 (C4A, CYP21A1P, TNXA)
+rccx    M2      31866465  31899317  RCCX module 2 (C4B, CYP21A2, start of TNXB)
+rccx    R       31899317  31919317  20 kb flank right of module 2 (rest of TNXB)
+abcf1   L       30378784  30398784  20 kb flank
+abcf1   body    30398784  30438896  edge_9 (GNL1, PRR3, ABCF1)
+abcf1   R       30438896  30458896  20 kb flank

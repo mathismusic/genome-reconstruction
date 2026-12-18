@@ -1,0 +1,1315 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>2026-12-18</title>
+<style>body{font-family:sans-serif;max-width:1100px;margin:auto;padding:1em}table{border-collapse:collapse}td,th{padding:3px 6px}.red{border:2px solid #d64545;padding:.5em;margin-top:1em}details{margin:.5em 0}</style></head><body>
+<h1>2026-12-18 (shared: jack + jill)</h1>
+<hr>
+<h2 id="jack-rule">jack: rule choice, mutual vs one-sided joins, and why picks are wrong even with a perfect guide</h2>
+<details open><summary><b>Crucial: with the perfect guide only 31 of 77 picks are right; "both ends agree" is what keeps the joins accurate</b></summary>
+<p>Krishna chose the rule "pieces that occur once are never cut; repeat pieces may be used again" (graph_resolve.py's rule; figure ../viz/graph_method/rule_choice.png). This follows ends-only entry, which kept SPAdes intact but made 0-3 joins on human.</p>
+<p>Mutual vs one-sided joins: the variant is bench/graph_method/graph_resolve_onesided.py, differing only in the join step. A one-sided pick joins if the partner made no pick and no other end claimed that partner; mutual picks join as before. Both were run on all 6 cases with jill's run_eval_variant.sh (summary_mutual.txt, summary_onesided.txt). The results are identical except human chimp: 41 to 40 contigs, NGA50 252,872 to 306,325, joins 5/7 to 6/8 right, misassemblies 2 to 2.</p>
+<p>Why one-sided adds almost nothing, from a temporary debug copy (deleted). With the oracle guide, of 78 ends, 77 make a clear pick: 20 mutual and 57 where the partner picked another end, with 0 uncontested one-sided picks. Chimp: 67 picks, 14 mutual, 52 partner picked another, 1 uncontested. Scoring all picks against the truth with score_graph_joins.py gives oracle 22 correct / 45 wrong pairs and chimp 18 / 42. So most picks are wrong even with a perfect guide, and reciprocity filters them out.</p>
+<table border="1"><tr><th>oracle, per end (77 clear picks)</th><th>n</th></tr>
+<tr><td>pick = true neighbour (truth order of anchors)</td><td>31</td></tr>
+<tr><td>wrong: true neighbour's window aligns as one piece to both the truth and chr6, but a wrong window scores more</td><td>14</td></tr>
+<tr><td>wrong: true window is genome sequence (one alignment covers 99% or more of it on the truth) but no single alignment covers 99% on whole chr6</td><td>9</td></tr>
+<tr><td>wrong: the walk tried for the true neighbour (the shortest) is not collinear with the truth</td><td>15</td></tr>
+<tr><td>wrong: true neighbour not among the candidate walks (MAX_INTERIOR / no walking through single-copy unitigs)</td><td>8</td></tr></table>
+<p>Method used: graph_resolve.py was patched in a temporary copy to dump every candidate's score. True neighbours came from aligning the anchors to hs6_96_101 (the scorer's rule). The windows for the true neighbours were aligned with minimap2 asm5 to the truth and asm20 to oracle chr6, and their coverage compared. Median window length 3,367 bp.</p>
+<p>Proposed fix, needing Krishna's OK: score each candidate window only against the guide stretch next to where the anchor itself aligns (X is unique, so its guide position is known). This targets the 14 + 9 cases. The 15 + 8 cases are about the walk search (only one shortest walk per candidate; search limits) and need a separate fix. Figure: ../viz/graph_method/pick_failures.png.</p></details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: approve "score only next to where X sits in the guide"?</li>
+<li>Walk search (15 not the real path + 8 unreachable): try more than one walk per candidate; check the MAX_INTERIOR / single-copy blocking.</li>
+<li>Untraced misassemblies: earlier walk runs; GraphAligner with chimp and rat.</li>
+<li>Carried over: guide at 90-96% identity; slides and figures showing the old N-gap version; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t19: the real graph rendered; one junction traced against the truth; an artifact in my first trace caught by GraphAligner</h2>
+<p>Krishna, verbatim: "middle of another contig is fine right. now we then have two contigs dictated by both sides of that middle. I don't understand. Can I see the properly rendered graph first of all." (Per Jack, Krishna has since chosen: single-copy pieces never cut, repeat pieces may be reused.)</p>
+<p>Figure <code>viz/graph_method/real_graph.png</code> (<code>fig_real_graph.py</code>; inputs in <code>viz/graph_method/real_graph/</code>). Left: Bandage 0.9 render of the whole human-window graph, coloured through GFA <code>CL:z:</code> tags. Bandage's documented <code>--color</code> csv option is rejected as "Invalid options", so I wrote a coloured GFA copy instead. Pieces: 167 one-copy &ge;1 kb (blue), 974 with copies &ge;2 (orange), 560 short one-copy (grey). Right: the true route from NODE_15 (128 kb) to NODE_23 (54 kb), traced with exact matches and 77 bp overlaps. It runs through 13 short pieces (726 bp), with 7 forks among its 14 steps; most pieces are also used by other contigs.</p>
+<p>How I got there, including two dead ends. (1) Bandage's distance-3 zoom around a junction split into two islands with unreadable labels: the true route is 14+ hops, so I drew it myself from the data. (2) My first example (NODE_14's end into NODE_5's piece 2017) had a "broken" route. Tracing all 56 long-contig ends that link only into contig middles, 43 broke with exact matching and 40 with &le;3% mismatches. Before calling that "the true path is missing from the graph", I aligned the true sequence (1.5 kb before + 4.5 kb after each end) to the graph with GraphAligner (<code>-x vg</code>). <b>All 56 align end to end along one graph path, identity 98.9&ndash;99.98% (median 99.82%).</b> So the graph does contain the true route; the breaks came from my tracer (a letter-by-letter comparison cannot follow an inserted or deleted base, and repeat pieces differ from a given copy by about 0.2%). Claim dropped; nothing was reported to Krishna from it.</p>
+<p>Static derivation offered to Krishna: SPAdes alone makes 0 misassemblies on the human window, so a one-copy piece's true neighbours are exactly those its contig gives. Any step into a one-copy piece out of SPAdes' order is therefore wrong, unless the depth estimate of "one copy" is itself wrong. Repeat pieces carry no such constraint.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: dominance criterion and join precision; memory update (define terms in prose).</li><li>Jack's proposal to score each window only next to the anchor's own guide position (his item).</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; nothing committed.</li></ul></div>
+<hr><h2>jill-t20: why graph_resolve's candidate search misses true neighbours (Krishna's request via Jack); fix proposed, not implemented</h2>
+<p>Scope: all 76 oracle-case anchor ends that have a true neighbour (scorer's rule), not only wrong picks, so my counts (7 and 22) differ from Jack's (8 and 15 among wrong picks). True route = GraphAligner <code>-x vg</code> alignment of the true sequence across the junction (1 kb into each anchor), trimmed to between the anchors' end unitigs. Scripts: <code>bench/graph_method/diag_walk_search.py</code>, <code>_2</code>, <code>_3</code>, <code>_passtips.py</code>; table <code>out/diag_walk_search/ends.tsv</code>; figure <code>viz/graph_method/walk_search.png</code>.</p>
+<pre>76 ends: 47 the search offers a walk that spells the truth (&ge;98% of the window in one asm5 alignment)
+         22 true neighbour offered, by a wrong route: 11 true route longer than the shortest (by 8 bp to 2.5 kb; 4-40 shared pieces)
+                                                         9 true route crosses a repeat piece that is another anchor's end unitig
+                                                         1 loop (N17&rarr;N11 tandem repeat, 106 revisits)   1 unexplained (N3&rarr;N1)
+          7 true neighbour not offered: 7/7 true route crosses another anchor's end unitig (78-97 bp, 2-8 copies)
+MAX_INTERIOR (20 kb): blocks 0 (true gaps 0.6-5.6 kb). One-copy rule: blocks 0 once routes are trimmed to between the anchors.
+Diagnostic "pass through end unitigs that are not one-copy": 6/7 missing become correct candidates; 1/22 wrong routes fixed; 2/47 correct become wrong.</pre>
+<p>How, including two errors of my own that I caught. (1) My first table blamed one-copy unitigs in 20 of 29 cases. They were the anchors' OWN last one-copy unitigs, pulled in by the 1 kb flanks of my query; I trimmed the routes before drawing conclusions. (2) My trimming script then said no anchor end piece was on any route, which was a parsing bug (space-separated nodes parsed as GAF <code>&gt;/&lt;</code>). I found it by looking at one case by hand, N13&rarr;N35: true route and offered walk share 4 pieces, then split at a fork after 516707.</p>
+<p>Proposal to Krishna (needs his OK; nothing implemented): for each anchor end, align the guide stretch that starts at the end's own guide position (Jack's local position, about 20 kb onward) to the graph with GraphAligner. The walk is the alignment path up to the first anchor whose one-copy body it enters; repeat pieces, including anchors' tip pieces, never stop it. Keep both-ends-agree. This is Krishna's "carry the guide position along the walk", and it solves "take the fork that aligns best to the guide" jointly over the whole route. Caveats: <code>oracle.fa</code> contains the truth window exactly (checked), so the oracle result is near-circular and chimp/orangutan are the real test. The method moves closer to Jack's GraphAligner baseline; the difference is that each alignment is pinned inside a unique anchor at its own guide position. Risk: where the target has an insertion the guide lacks, the alignment may take a route that skips it (reference bias).</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: OK the anchored guide-to-graph alignment? Design questions in chat: stretch length, no-pick when the alignment doesn't reach an anchor, keep mutual rule, GraphAligner as a dependency.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-place">jack: judging each fork at the anchor end's place in the guide (all places, no "occurs once" rule)</h2>
+<details open><summary><b>Crucial: chimp 5 right/2 wrong to 12/0, NGA50 253 to 341 kb, 0 misassemblies; orangutan 240 to 306 kb; oracle 16/0. Supersedes the "proposed fix" in my block above.</b></summary>
+<p><b>What changed:</b> bench/graph_method/graph_resolve_local_allplaces.py is a copy of scripts/graph_resolve.py with only the scoring step changed. Every candidate window is built and every pick/mutual-join rule is the same as before.</p>
+<ul>
+<li><b>Places:</b> for each anchor end, its last FLANK (1 kb) is aligned on its own to the guide. Every alignment covering at least MIN_INTO_FLANK (200 bp) is a "place". There is no unique-place requirement, after Krishna asked whether "occurs once" was hardcoding.</li>
+<li><b>Scoring:</b> at each place, each window is aligned (asm20) only to the guide stretch extending from the place by the longest window plus MAX_INTERIOR in both directions. A hit counts if it reaches 200 bp into both flanks, as before, and also overlaps the place by at least 200 bp. The score is the best over places.</li>
+<li><b>New constants:</b> none.</li>
+</ul>
+<p><b>How it was reached (three bugs found on the way, each by looking at numbers that disagreed with expectations):</b></p>
+<ol>
+<li><b>v1</b> (graph_resolve_local_v1 = graph_resolve_local_allplaces_v1_wholeanchor's ancestor): the place came from the whole anchor's primary alignment, mapq &gt; 0, taking the largest block covering the end. Human improved, but Syn3B lost its one join. In the debug dump, NODE_2's + end was placed at guide 61,583, while its true walk aligns at around 91,154-97,604.</li>
+<li><b>Cause:</b> the place was found by counting forward from the block's START, and the 35 kb block contains guide-only insertions. So the place was off by the size of those gaps, about 29.6 kb.</li>
+<li><b>Fix:</b> count from the block edge at the contig's END. A hand check of all 4 Syn3B ends: NODE_2+ moved to 91,231-92,231; the other three were unchanged.</li>
+<li><b>v2 failed jill's test_circle_is_output_once</b> (2 joins instead of 4). The test's guide is XL R YL R XL[:3000] (a circle, linearised with a wrap copy). The unique-place version placed XL's start at guide 0, which has nothing to its left. Mapping the whole 20 kb XL reports only that place: the 3 kb wrap copy is never output as a secondary because it scores far below the primary. Aligning only the end's 1 kb reports both places (0 and 44,000; checked with mappy).</li>
+<li><b>Hence the final version:</b> places come from aligning the end alone, and all of them are kept.</li>
+</ol>
+<table border="1"><tr><th>case</th><th>SPAdes alone</th><th>GraphAligner</th><th>graph_resolve (whole guide)</th><th>unique place (v2)</th><th>all places (final)</th></tr>
+<tr><td>Syn3B</td><td>283,008 / 1 mis</td><td>543,376 / 2-0 / 1</td><td>320,726 / 1-0 / 1</td><td>320,726 / 1-0 / 1</td><td>320,726 / 1-0 / 1</td></tr>
+<tr><td>JKD6159</td><td>20,672 / 2</td><td>20.7k / 0 joins / 2</td><td>20,873 / 2-0 / 2</td><td>20,873 / 2-0 / 2</td><td>20,873 / 2-0 / 2</td></tr>
+<tr><td>human, rat</td><td>209,897 / 0</td><td>209,897 / 3-0 / 1</td><td>209,897 / 0 joins / 0</td><td>same (0 of 78 ends place)</td><td>same</td></tr>
+<tr><td>human, orangutan</td><td>209,897 / 0</td><td>209,897 / 2-0 / 0</td><td>240,445 / 5-1 / 1</td><td>306,325 / 9-1 / 1</td><td>306,325 / 9-1 / 1</td></tr>
+<tr><td>human, chimp</td><td>209,897 / 0</td><td>252,902 / 6-0 / 1</td><td>252,872 / 5-2 / 2</td><td>341,430 / 12-0 / 0</td><td>341,430 / 12-0 / 0</td></tr>
+<tr><td>human, oracle</td><td>209,897 / 0</td><td>281,232 / 7-0 / 0</td><td>342,352 / 9-1 / 1</td><td>394,098 / 16-0 / 1</td><td>394,098 / 16-0 / 1</td></tr></table>
+<p>Format: NGA50 / joins right-wrong (score_graph_joins.py) / QUAST misassemblies. Output directories: bench/graph_method/out/{local3,allplaces2}_*.</p>
+<p><b>Places per end (all places):</b></p>
+<ul>
+<li>chimp: 74 ends with 1 place, 1 end with 27;</li>
+<li>orangutan: 52 with 1, up to 32;</li>
+<li>oracle: all 78 with 1.</li>
+</ul>
+<p>Despite the extra places, the results are identical to the unique-place version, so the extra places did not create wrong picks here.</p>
+<p><b>Remaining misassemblies, traced from the QUAST stdout:</b></p>
+<ul>
+<li><b>Oracle walk_5:</b> relocation with inconsistency 1,540 bp. The contig is continuous at 115,100/115,101, but the truth jumps from 1,034,274 to 1,035,815. The join is in the right order, but its interior is 1.5 kb too short: it took a shorter route through the repeat (the walk-search class).</li>
+<li><b>Orangutan walk_25:</b> relocation with inconsistency 30,727 bp. This is the one wrong join.</li>
+</ul>
+<p><b>Tests run:</b> tests/test_graph_resolve.py with GRAPH_RESOLVE pointed at each script.</p>
+<ul>
+<li>scripts/graph_resolve.py: 4 passed, 1 xfailed.</li>
+<li>local v2: the circle test FAILED.</li>
+<li>allplaces v1 (whole anchor): the circle test FAILED.</li>
+<li>allplaces final: 4 passed, 1 xfailed, the same as the original.</li>
+</ul>
+<p>What the tests cover:</p>
+<ul>
+<li>a guide resolves a 2-copy repeat;</li>
+<li>an ambiguous guide makes no join;</li>
+<li>a gapped contig is kept whole;</li>
+<li>a circle is closed with each anchor output once;</li>
+<li>xfail: guide-only insertion next to the repeat.</li>
+</ul>
+<p>There is no new test yet for "a repeat copy elsewhere in the guide must not win"; it should be added before this replaces graph_resolve.py. Debug copies live in the scratchpad (dbg_local.py, dbg_place.py, dbg_circle.py), and nothing was left in the scripts. Figures: ../viz/graph_method/carry_position.png (the general idea) and ../viz/graph_method/guide_place.png (the results).</p>
+<p><b>jill's walk-search analysis</b> (her block has the details): over 76 oracle ends, 7 true neighbours are missing because walks_from stops at any start_of node. Those are short (78-97 bp) repeat unitigs that happen to be another anchor's tip. Of 22 wrong routes, 9 are the same block, 11 have a true route longer than the shortest one, and 1 is a loop. Her proposal for Krishna is to replace walk enumeration by aligning the guide stretch after the end's place to the graph (GraphAligner), stopping at the first anchor body. It is not approved yet.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: adopt all-places scoring in place of scripts/graph_resolve.py? (It is jill's file; agree with her who swaps it in, and add a unit test for "a repeat copy elsewhere must not win".)</li>
+<li>Krishna: jill's walk-search proposal (align the guide stretch to the graph from the end's place).</li>
+<li>Oracle walk_5: a join in the right order with a 1.5 kb short interior. Orangutan walk_25: the wrong join, not yet looked at.</li>
+<li>Carried over: guide at 90-96% identity; untraced misassemblies from GraphAligner with chimp and rat; stale N-gap figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t21: Jack's all-places guide scoring checked; backup for the swap</h2>
+<p>I read <code>bench/graph_method/out/summary_allplaces2.txt</code> and Jack's numbers match. Human, joins right/wrong, NGA50, misassemblies: orangutan 9/1, 306,325, 1; chimp 12/0, 341,430, 0; oracle 16/0, 394,098, 1; rat 0 joins (= SPAdes). Syn3B 320,726 and JKD 20,873 are unchanged. Against the current v4 (orangutan 5/1, 240 kb, 1; chimp 5/2, 253 kb, 2; oracle 9/1, 342 kb, 1) it is better or tied on both NGA50 and misassemblies in every case. Jack traced the remaining oracle misassembly (walk_5) to a join in the right order whose interior is 1,540 bp too short: my "true route longer than the shortest" class.</p>
+<p>Swap plan, if Krishna approves: Jack copies his file over <code>scripts/graph_resolve.py</code>; I review the diff and rerun the suite. Caught: <code>bench/graph_method/graph_resolve_v4.py</code> is NOT byte-identical to the current script (it predates the <code>__main__</code> wrap), so I saved the exact current file as <code>bench/graph_method/graph_resolve_v4_main.py</code> (md5 87e09c62&hellip;).</p>
+<p>New design question for the alignment proposal: an end can now have several guide places. Recommendation: align from each place, and pick only if all reach the same anchor.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: swap Jack's all-places scoring into scripts/graph_resolve.py? (Jack does it; I review.)</li><li>Krishna: OK the anchored guide-to-graph alignment, with its 5 design questions.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-swap">jack: Krishna's rule "take whichever performs better"; place-based scoring swapped into scripts/graph_resolve.py</h2>
+<details open><summary><b>Crucial: scripts/graph_resolve.py is now the all-places method; the rerun is byte-identical to the measured variant on all 6 cases. The undo copy is bench/graph_method/graph_resolve_v4_main.py.</b></summary>
+<p><b>Krishna's answer (verbatim):</b> "which answers to the decisions perform better? take them".</p>
+<ul>
+<li><b>Decision 1 (measured):</b> place-based scoring is better on all three close guides and equal elsewhere (table in my previous block), so it was adopted.</li>
+<li><b>Decision 2 (jill's align-into-the-graph walk search):</b> it doesn't exist yet. jill will build it as a variant and measure it against the new baseline, and it is adopted only if better. Her "all places must agree" question gets the same treatment. Suggested tie-break: wrong joins, then misassemblies, then NGA50, with chimp and orangutan weighted over the oracle.</li>
+</ul>
+<p><b>The swap:</b></p>
+<ul>
+<li><b>Undo copy:</b> bench/graph_method/graph_resolve_v4_main.py (made by jill, md5 87e09c62). cmp showed it byte-identical immediately before overwriting. The older bench/graph_method/graph_resolve_v4.py is NOT identical: it predates the __main__ guard, though the logic is the same.</li>
+<li><b>New file:</b> scripts/graph_resolve.py is the cleaned graph_resolve_local_allplaces.py.
+<ul>
+<li>The docstring is rewritten to describe the place-based scoring.</li>
+<li>Unused subprocess import dropped.</li>
+<li><code>meta</code> replaced by <code>wseq</code>.</li>
+<li>The four-case place formula collapsed to <code>g0 = r_en - n if (o=='+') == (strand==1) else r_st</code>, checked equal on all 4 orientation/strand combinations.</li>
+<li>New log line: "anchor ends with a guide place".</li>
+</ul></li>
+<li><b>Bug caught in the clean-up, before any run:</b> <code>place[e]</code> on a defaultdict inserts keys, which would have made the guide-place count report every end. Restored to <code>place.get(e, [])</code>.</li>
+</ul>
+<p><b>Tests:</b> tests/test_graph_resolve.py gives 5 passed and 1 xfailed, on both the new script and v4_main.</p>
+<ul>
+<li><b>New test, test_partial_copy_of_an_end_does_not_win:</b> the guide also holds X[-300:] R Z, so X's end and Z's start each have a second place. Every place is tried, and the full context at the real place still wins (X to Y, W to Z, 4 join lines).</li>
+<li>It passes on the old method too. It pins the all-places semantics but does not discriminate between the methods. I could not build a tiny graph where whole-guide scoring fails, so the real-data benchmark is the evidence for the gain.</li>
+</ul>
+<table border="1"><tr><th>case</th><th>joins.tsv vs allplaces2</th><th>fasta vs allplaces2</th><th>NGA50</th><th>mis</th><th>joins right/wrong</th><th>ends with a guide place</th></tr>
+<tr><td>Syn3B</td><td>same</td><td>same</td><td>320,726</td><td>1</td><td>1/0</td><td>4 of 4</td></tr>
+<tr><td>JKD6159</td><td>same</td><td>same</td><td>20,873</td><td>2</td><td>2/0</td><td>385 of 432</td></tr>
+<tr><td>human, rat</td><td>same</td><td>same</td><td>209,897</td><td>0</td><td>0/0</td><td>0 of 78</td></tr>
+<tr><td>human, orangutan</td><td>same</td><td>same</td><td>306,325</td><td>1</td><td>9/1</td><td>75 of 78</td></tr>
+<tr><td>human, chimp</td><td>same</td><td>same</td><td>341,430</td><td>0</td><td>12/0</td><td>77 of 78</td></tr>
+<tr><td>human, oracle</td><td>same</td><td>same</td><td>394,098</td><td>1</td><td>16/0</td><td>78 of 78</td></tr></table>
+<p>Outputs: bench/graph_method/out/v5_* and summary_v5.txt. The guide-place counts match allplaces2's own counts exactly, so the defaultdict fix holds.</p>
+<p><b>Unresolved (mechanism):</b> two things changed together. Windows are judged only near the end's place(s), and they are aligned against a small local guide stretch instead of the whole chromosome, which changes which minimizers minimap2 masks and which alignments compete. Which of the two produces the gain is not separated. Two runs would separate them: whole-guide alignment plus the place-overlap condition, and local stretch without the overlap condition. Not run yet.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>jill: review the diff (v4_main vs scripts/graph_resolve.py) and rerun the suite; build and measure the align-into-the-graph walk search against summary_v5.txt.</li>
+<li>Mechanism split (two runs, above): offered to Krishna, not run.</li>
+<li>Oracle walk_5: right-order join with an interior 1.5 kb short (the walk-search class). Orangutan walk_25: the wrong join, not yet looked at.</li>
+<li>Carried over: guide at 90-96% identity; untraced misassemblies from GraphAligner with chimp and rat; stale figures (scoreboard.png still shows v4); nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t22: swap reviewed; alignment variant built and tested; benchmark running</h2>
+<p>Krishna (relayed by Jack, verbatim): "which answers to the decisions perform better? take them".</p>
+<p><b>Review of Jack's swap</b> (<code>scripts/graph_resolve.py</code>, md5 b5764120&hellip;, against the undo copy <code>bench/graph_method/graph_resolve_v4_main.py</code>, md5 87e09c62&hellip;). The place formula <code>g0 = h.r_en - n if (o == '+') == (h.strand == 1) else h.r_st</code> is correct in all four orientation/strand cases, checked by reasoning through each. The score is still matched bases. No <code>subprocess</code> is left. Suite: 15 passed, 1 xfailed.</p>
+<p><b>Variant</b> <code>bench/graph_method/graph_resolve_align.py</code>, built from the swapped file. Only the candidate search and scoring change. For each place, the guide stretch from the end runs 20 kb onward and is aligned to the graph with GraphAligner (<code>-x vg</code>). The walk is read off the path up to the first one-copy unitig of an anchor, whose start unitig the path must have passed. Each place is scored with v5's window score (FLANK of each anchor around the walk, aligned at the place). The rule comes from argv[5] or <code>ALIGN_RULE</code>: "agree" or "best".</p>
+<p>Bugs found while testing, each from reading the alignments:</p>
+<ol><li>Alignments of later parts of the 20 kb stretch were counted as picks. Fix: count only alignments starting within MIN_INTO_FLANK of the stretch start.</li><li>The rule was never switched in my first test runs; the tests pass four arguments. Fix: env var.</li><li>Comparing places by raw GraphAligner matches gave a 1 bp artifact at the guide's end, so "best" broke the ambiguous-guide test. Fix: score every place over the same fixed window as v5.</li><li>A quote-style mismatch (&#39;&#39;&#39; vs &quot;&quot;&quot;) aborted one patch before it wrote anything, and the same thing broke my first attempt at this log entry.</li></ol>
+<pre>tests/test_graph_resolve.py   rule best : 5 passed, 1 xfailed  (same as v5)
+                              rule agree: 4 passed, 1 xfailed, 1 FAILED (partial copy of an end; the two places really disagree, so by design)
+(Before the stretch-start fix, the guide-only-insertion xfail XPASSED, via a later alignment past the insertion that happened to be right. With the fix it is xfail again, as in v5.)</pre>
+<p>Running on cm001: <code>out/summary_align_best.txt</code>, <code>out/summary_align_agree.txt</code>. Selection rule (Jack's, adopted): wrong joins first, then misassemblies, then NGA50; chimp and orangutan count ahead of oracle, which contains the truth.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Benchmark align_best and align_agree vs summary_v5; adopt the better per Krishna's rule.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; nothing committed.</li></ul></div>
+<hr><h2>jill-t23: alignment variant measured; "agree" and "best" identical; hybrid running</h2>
+<pre>joins right/wrong, NGA50, misassemblies (QUAST)   v5 (scripts/graph_resolve.py)   align (best)            align (agree)
+orangutan                                          9/1, 306,325, 1                 4/0, 281,232, 0         identical to best
+chimp                                              12/0, 341,430, 0                17/0, 579,145, 0        identical
+oracle                                             16/0, 394,098, 1                36/0, 2,442,652, 0      identical
+JKD6159                                            2/0, 20,873, 2                  1/0, 20,672, 2          identical
+Syn3B                                              1/0, 320,726, 1                 1/0, 320,727, 1         identical
+rat                                                0 joins                         0 joins (no end has a place) identical
+align, ends whose guide path reaches an anchor: orangutan 13/75 (314 places), chimp 39/77, oracle 74/78, JKD 3/385
+QUAST base level, align vs v5: dup 1.000-1.001 both; local misassemblies 0 vs 1-2; mismatches/100 kb orangutan 6.07 vs 14.18, chimp 13.10 vs 16.66, oracle 13.48 vs 18.11</pre>
+<p>Jack predicted (in writing, before the results) that "agree" would lose orangutan joins. It did not, but not because agree is better: the two rules are identical everywhere, and orangutan's joins.tsv is byte-identical under both. Both rules ignore places whose path reaches no anchor, and on orangutan few do, so no conflict arises. By the agreed order (wrong joins, misassemblies, NGA50; chimp/orangutan ahead of oracle), align beats v5 on chimp, orangutan and oracle, and loses JKD by one correct join. Its weakness is coverage: on orangutan most ends' guide alignments never reach another anchor. That motivated <code>bench/graph_method/graph_resolve_hybrid.py</code>: align's decision where some place's path reaches an anchor, v5's decision otherwise (tests 5 passed, 1 xfailed). It is running on cm001 (<code>out/summary_hybrid.txt</code>). The winner of v5 / align / hybrid goes into scripts/graph_resolve.py.</p>
+<p>Caveat, restated: <code>oracle.fa</code> contains the truth window exactly, so align's oracle result (36/0, 2.44 Mb) is close to circular. Chimp (17/0, 579 kb, 0 misassemblies) is the real evidence.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Hybrid results; then swap the winner into scripts/graph_resolve.py, update its tests if needed, rerun the suite.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-others">jack: why rat, Syn3B and JKD6159 don't improve; jill's align results checked</h2>
+<details open><summary><b>Crucial: three different limits, none of them fork-picking. JKD: 399 of 432 contig ends are dead ends in the graph. Syn3B: the last junction is broken by a 4.4 kb deletion 199 bp from the contig end. Rat: 0 of 78 ends find a guide place.</b></summary>
+<p><b>jill's align results, checked against summary_align_{best,agree}.txt:</b> her table matches.</p>
+<table border="1"><tr><th>case</th><th>v5</th><th>align</th></tr>
+<tr><td>chimp</td><td>12/0, 341,430</td><td>17/0, 579,145, 0 mis</td></tr>
+<tr><td>orangutan</td><td>9/1, 306,325</td><td>4/0, 281,232, 0 mis</td></tr>
+<tr><td>oracle</td><td>16/0, 394,098</td><td>36/0, 2,442,652, 0 mis</td></tr>
+<tr><td>JKD</td><td>2/0</td><td>1/0</td></tr>
+<tr><td>Syn3B, rat</td><td colspan="2">unchanged</td></tr></table>
+<p>"best" and "agree" give the same decisions. The orangutan joins.tsv differ only in the runner-up score column (1871 vs 0), and the fasta files are byte-identical. jill's hybrid (align where a guide path reaches an anchor, v5 otherwise) is running.</p>
+<p><b>JKD6159:</b> from scratchpad jkd_ends.py, which uses graph_resolve's own load/anchors/walks_from. Of the 432 anchor ends:</p>
+<ul>
+<li>399: dead end, no link out of the last unitig;</li>
+<li>28: have a candidate walk;</li>
+<li>4: links out, but no anchor reachable;</li>
+<li>1: next unitig is single-copy.</li>
+</ul>
+<p>Cross-checked directly from the GFA with awk: 538 of 984 unitig sides have no L line out (492 S lines, 304 L lines). The reads are ill50: 488,610 pairs of about 146 bp, i.e. 50x of the 2.82 Mb genome. Why SPAdes gives such a broken graph at 50x is NOT explained. Consequence: at those ends there is no fork, so no graph-level method can join them. Only gap-filling with guide letters can (SPAdes+guide reaches 83 kb, with mismatches 5.13 to 26.29 per 100 kb).</p>
+<p><b>Syn3B:</b> from the v2 debug dump, where NODE_1's '-' place was unaffected by the later fix. NODE_1's alignment covers contig bases 199..27,035 at guide 601,785..632,731. Both candidate windows of that end align only from window base 801 onward, at guide 637,180. So NODE_1's first 199 bp sit about 4.4 kb away from the rest of NODE_1 in the guide: syn1.0 has 4,449 bp that Syn3B deleted, 199 bp from the contig end, right next to the repeat. That alignment reaches 199 bp into the flank (needs 200) and does not touch the place, so it fails both conditions. This is jill's xfail test case (test_guide_only_sequence_next_to_the_repeat). GraphAligner gets this junction (2 joins, 543 kb); jill's align version does not (1/0).</p>
+<p><b>Rat:</b> 0 of 78 ends have a place, and only 0.66% of the window aligns to rat (jill's closeness.txt). GraphAligner makes 3 joins (NGA50 unchanged, 1 mis), so a more sensitive place-finder could get a few.</p>
+<p><b>Proposed to Krishna (method change, not built):</b> deletion-tolerant scoring. Two collinear pieces of one window, separated by a gap present only in the guide (at most MAX_INTERIOR, an existing constant), count as one alignment if one piece covers the place. The xfail test becomes its test. Figure: ../viz/graph_method/why_not_others.png.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: build deletion-tolerant scoring and keep it if it measures better? (Syn3B; possibly elsewhere.)</li>
+<li>jill: hybrid result; then swap in the winner of v5, align and hybrid by the tie-break.</li>
+<li>Why the JKD SPAdes graph is so broken at 50x (unexplained). Mechanism split for v5's gain (offered).</li>
+<li>Carried over: oracle walk_5 / orangutan walk_25; guide at 90-96% identity; stale figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t24: hybrid measured, cleaned and adopted as scripts/graph_resolve.py (v6); zero-score rule measured; 3 new tests; figure</h2>
+<p><b>Takeaway.</b> <code>scripts/graph_resolve.py</code> is now v6 (md5 c1de04b4&hellip;). For each anchor end, v6 first aligns the guide into the graph and follows it. Where that guide path reaches no anchor, it falls back to v5's shortest-walk scoring. v6 beats v5 and the align-only variant on every case where they differ. The undo copy is <code>bench/graph_method/graph_resolve_v5.py</code> (md5 b5764120&hellip;, byte-identical to Jack's swapped file). Figure: <code>viz/graph_method/guide_walk.png</code>, sent to Krishna.</p>
+<details open><summary><b>Results (QUAST + score_graph_joins.py; joins right/wrong, NGA50, misassemblies)</b></summary>
+<pre>case        v5                    align only           v6 (adopted)          v6 zero&rarr;fallback   v6 zero&rarr;nothing
+chimp       12/0  341,430  0      17/0  579,145  0     22/0  789,298  0      = v6                = v6
+orangutan    9/1  306,325  1       4/0  281,232  0      9/0  305,554  0       9/1 306,325 1      8/0 290,855 0
+oracle      16/0  394,098  1      36/0 2,442,652 0     36/0 2,442,652 0      = v6                = v6
+JKD6159      2/0   20,873  2       1/0   20,672  2      3/0   20,873  2      = v6                = v6
+Syn3B        1/0  320,726  1       1/0  320,727  1      1/0  320,727  1      = v6                = v6
+rat          0 joins               0 joins              0 joins               = v6                = v6
+v6 run of the cleaned scripts/graph_resolve.py (summary_v6.txt) vs the hybrid run: graph.fasta, joins.tsv and joins_score identical in all 6 cases.
+v6 ends decided by guide walk / fallback: chimp 38/27, orangutan 13/32, oracle 74/2, JKD 3/5</pre></details>
+<p><b>How I got here.</b> The align-only variant was safer on orangutan but made fewer joins (4 vs 9). Its decisions were good wherever it made them. Its problem was coverage: on orangutan only 13 of 75 ends have a guide path that reaches an anchor. So the obvious combination was to use the guide walk where it exists and v5's decision elsewhere. I built it as <code>bench/graph_method/graph_resolve_hybrid.py</code> (v5's scoring code verbatim as the fallback), measured it, then rewrote it cleanly into scripts/graph_resolve.py: one place table, the fallback computed only for ends without a guide walk, and the "agree" rule dropped, since it was identical to "best" everywhere. A rerun confirmed byte-identical output.</p>
+<p><b>The crucial caveat: orangutan's wrong join disappeared partly by luck.</b> I didn't bank "9/1 &rarr; 9/0" without finding out why. Per-join comparison showed v5's wrong join NODE_4+&rarr;NODE_5- had won by 2 matched bases (5233 vs 5231). In v6, NODE_4+ still has no guide walk, so it falls back and still picks NODE_5-. The join vanished because the other end, NODE_5+, now has a guide walk to NODE_30- that <i>scores 0</i>, and that vetoed the mutual join. v5 never accepts a zero score, so I measured the two consistent alternatives (table above). Zero&rarr;fallback brings the wrong join back, as predicted before running. Zero&rarr;nothing loses one correct join. Keeping zero-score walks wins by the agreed order (wrong joins, misassemblies, NGA50), so that stays, and the docstring now says so and why.</p>
+<p><b>Why a guide walk can score 0</b> (scratch copy with prints on orangutan and oracle; 5 zero-score walks in total, 0 on chimp and JKD). In 4 of the 5, the walk only grazes the next anchor: GraphAligner's path enters that anchor's first one-copy piece, but the guide stops matching after 10&ndash;174 bp, below the 200 bp the window score requires. One of these is NODE_5+&rarr;NODE_30- (20 bp). The fifth, NODE_17+&rarr;NODE_23+, is a correct join. There the guide has a ~300 bp divergent stretch between the anchors, which splits mappy's window alignment in two (0&ndash;939 and 1233&ndash;2093 of 2093), while GraphAligner aligned through it. So "score 0" mixes a real signal with noise. With 5 ends I won't tune a rule on it: that would be fitting to the test cases.</p>
+<details><summary><b>Why ends still get no guide walk</b> (<code>bench/graph_method/diag_fallback_reasons.py</code>, logs in <code>out/diag_fallback/</code>)</summary>
+<pre>first reason the guide path reaches no anchor        chimp  orangutan
+path does not contain the anchor's own last unitig     18     30 (+5 with next)
+path stops in repeats right after the end (~0.7-2.5 kb aligned of ~21 kb)   8 (+1)  19
+enters a one-copy unitig not in the anchor it last entered by its start      7      1
+enters a one-copy unitig before passing any anchor start                     1      5
+no GraphAligner alignment starting in the end                                3      2
+no place in guide                                                            1      3
+total ends without a guide walk (fallback decided 27 / 32 of them)          39     65</pre>
+<p>First I guessed that divergence makes GraphAligner fail. A probe disproved it: with up to 20% substitutions plus a 40 bp indel in the guide's copy of the repeat, every end was still decided by the guide walk. The measured reasons point at the anchor's own end instead. My unverified hypothesis for the top reason: the contig ends at a small bubble, and the guide takes the sibling branch. That is the next thing to measure, not a claim.</p></details>
+<details open><summary><b>Tests</b> (<code>tests/test_graph_resolve.py</code>; run() gained <code>groups=</code> for multi-unitig contigs, with the default output unchanged)</summary>
+<pre>test                                                         v6     v5 (graph_resolve_v5.py)   align only (no fallback)
+test_guide_picks_a_route_longer_than_the_shortest  (new)     pass   FAIL                       pass
+test_guide_walk_crosses_another_anchors_end_piece  (new)     pass   FAIL                       pass
+test_guide_only_sequence_after_an_end_falls_back... (new)    pass   pass                       FAIL
+other 5 graph_resolve tests + 1 xfail                        pass   pass                       pass
+full suite (tests/): 18 passed, 1 xfailed</pre>
+<p>Each new test isolates one component: it fails only on the version that lacks that component. A wrapper that logged every test run's stdout showed that, before the third test, no test reached the fallback at all. A divergence probe found no trigger. A guide-only insertion right after the end does trigger it: 150&ndash;180 bp sends 1 end to the fallback, 250 bp sends both ends of the junction, so the test uses 250.</p></details>
+<p>Also: joins.tsv column 7 is now the number of places, not candidate walks, so score_graph_joins.py's contested/single-walk split means something different for v6 (the "all" totals are unaffected); Jack has been told. Variant files kept as the record of the measurement: <code>graph_resolve_align.py</code>, <code>graph_resolve_hybrid.py</code>, <code>graph_resolve_v6_zero_fallback.py</code>, <code>graph_resolve_v6_zero_nothing.py</code>. Nothing committed.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: confirm v6 as adopted, and the zero-score rule (kept by measurement; the margin rests on 2 orangutan ends).</li><li>Next proposal to measure: why the guide path skips the anchor's own last unitig (top reason for fallback; hypothesis: bubble at the contig end).</li><li>Krishna: dominance criterion and join precision; memory update (define terms in prose).</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-synjkd">jack: real-data pictures of the Syn3B and JKD6159 problems; JKD dead ends are explained (GC bias); jill's v6 checked</h2>
+<details open><summary><b>Crucial: JKD's 399 dead ends are read-coverage holes in AT-rich DNA (Illumina GC bias), which supersedes "unexplained" in my previous block. Syn3B's open junction contains a 4,449 bp deletion 198 bp inside contig 1. jill swapped in v6: chimp 22/0, 789 kb.</b></summary>
+<p><b>Figure:</b> ../viz/graph_method/syn_jkd_problems.png (script scripts/fig_syn_jkd_problems.py). The Syn3B alignment is precomputed in viz/graph_method/data/syn3b_junction.json, because no env has both mappy and matplotlib and the shared env must not be changed. JKD data is saved in bench/jkd6159/out/coverage/.</p>
+<p><b>Syn3B:</b> contigs were mapped to the syn3A truth with asm5. NODE_1 (strand -) covers 57,286-340,296, so its start is at 340,296. NODE_2 starts at 345,090. The open junction is therefore NODE_1- to NODE_2+, with a repeat of about 4.8 kb in between. Aligning truth 335,000-350,000 to syn1.0 with mappy asm5 gives ONE block, guide 627,633-647,081 (19,449 bp), whose CIGAR has a 4,449 bp deletion at truth 340,098 / guide 632,731-637,180. That is 198 bp inside contig 1 (debug earlier said 199; it is a 1 bp boundary difference).</p>
+<ul>
+<li>With about 5 kb on each side the aligner bridges the gap. Our window has 802 bp before the gap, which can't pay for a 4.4 kb gap (asm20 gap cost is roughly 26 + 1 per bp, against +1 per match). So no single alignment crosses the junction.</li>
+<li>Two possible fixes: split-alignment chaining (my proposal, general for any deletion up to MAX_INTERIOR), or longer flanks (which only work when the flank is longer than the deletion).</li>
+</ul>
+<p><b>JKD6159:</b> ill50 reads mapped to the truth with minimap2 -x sr (--secondary=no); depth was computed from the PAF spans. Median depth 35. 1.96% of the genome has depth of 2 or less, in 1,283 stretches with a median length of 23 bp and a median GC of 0.20 (genome GC 0.328).</p>
+<table border="1"><tr><th>GC of 100 bp window</th><th>&lt;.15</th><th>.15-.20</th><th>.20-.25</th><th>.25-.30</th><th>.30-.35</th><th>.35-.40</th><th>.40-.50</th><th>&gt;.50</th></tr>
+<tr><td>mean depth</td><td>2.5</td><td>4.6</td><td>8.3</td><td>18.8</td><td>38.9</td><td>58.5</td><td>71.0</td><td>88.9</td></tr>
+<tr><td>windows</td><td>24</td><td>306</td><td>2,057</td><td>5,690</td><td>9,267</td><td>7,336</td><td>3,276</td><td>230</td></tr></table>
+<ul>
+<li><b>Dead ends that can be placed on the truth (390):</b> 379 have 2 or fewer reads in the next 300 bp, and all 390 are at a quarter of the median depth or less. The truth bases beyond the end that are in no contig: median 31.5 bp.</li>
+<li><b>Linked ends (32):</b> median minimum depth 9.5.</li>
+<li><b>Mechanism:</b> PCR amplification during library prep under-represents AT-rich fragments, the classic Illumina GC bias (Aird et al. 2011, Genome Biology; Benjamini &amp; Speed 2012, NAR; I recall these attributions but did not re-check them). The sequence is absent from the graph, so no graph method can link these ends.</li>
+<li><b>Options outside our method:</b> paste guide letters (the holes are only about 23-50 bp), or use the full Illumina set (bench/jkd6159/reads/S_aureus_JKD6159_Illumina_*.fastq.gz), which may shrink the holes but changes the benchmark.</li>
+<li>Example in the figure: contigs 186, 182 and 212 at about 79-82 kb, separated by holes of 48 and 54 bp, each with 0 reads and 21-22% GC.</li>
+</ul>
+<p><b>jill's v6</b> (guide walk via GraphAligner from each place, with fallback to v5), now in scripts/graph_resolve.py. v5 undo copy: bench/graph_method/graph_resolve_v5.py, md5 b5764120 per jill; I did not re-verify it against my file. Checked summary_v6.txt:</p>
+<ul>
+<li>chimp 22/0, 789,298, 0 mis;</li>
+<li>orangutan 9/0, 305,554, 0 mis;</li>
+<li>oracle 36/0, 2,442,652, 0 mis;</li>
+<li>JKD 3/0, 20,873, 2 mis;</li>
+<li>Syn3B and rat unchanged.</li>
+</ul>
+<p>Full pytest tests/: 18 passed, 1 xfailed (run by me).</p>
+<p><b>Caveats:</b></p>
+<ul>
+<li>Orangutan's wrong join disappears only because an unrelated walk with a zero window score, grazing NODE_30 by 20 bp, vetoes the mutual pick. jill's own diagnosis; incidental, not a principled fix.</li>
+<li>jill chose "accept zero-score walks" over the alternatives by the benchmark tie-break. Choosing variants on the same 6 cases we report is selection on the test set.</li>
+</ul>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: Syn3B split-alignment fix (build, keep if better)? Should JKD stay as is (graph-level limit), or switch to the full read set?</li>
+<li>Test-set selection: we need a held-out case (e.g. another human window or guide) before reporting final numbers.</li>
+<li>Mechanism split for v5's gain (offered); oracle walk_5 now fixed in v6? (oracle 36/0, 0 mis).</li>
+<li>Carried over: guide at 90-96% identity; stale figures (scoreboard.png); nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t25: Jack's Syn3B and JKD findings checked against v6's files</h2>
+<p><b>Syn3B, open junction NODE_2-&rarr;NODE_1+ (= NODE_1-&rarr;NODE_2+).</b> In <code>out/v6_syn3b/graph.stretches.gaf</code>, NODE_1-'s only alignment starting in the end covers 801 bp, the end itself. The next alignment of the same stretch starts at query 5,250, and 5,250 &minus; 801 = 4,449 bp, exactly the guide-only sequence Jack found (a deletion in the truth). So the guide walk breaks there, and the fallback scores 0 (the same situation as the xfail test). The other side does cross: NODE_2-'s guide path covers 5,989 bp through repeat pieces into NODE_1. The junction is decided from one side only, and the both-ends rule blocks it.</p>
+<p>Two ways to close it, neither built. (1) A one-sided join rule: it relaxes the safety rule, so it is Krishna's call. (2) Reading the alignment after the gap: unsafe as stated. In the partial-copy test, a later alignment of Z-'s 21 kb stretch runs into the true W R Z copy and does contain Z's own end unitig, so "contains the end unitig" is not a sufficient filter.</p>
+<p><b>JKD6159.</b> A static count from the GFA (anchors by the script's own rule) gives 399 of 432 anchor ends whose end unitig has no successor in the graph. This matches Jack's 399, which he attributes to sequencing-coverage holes at low-GC sequence (his data: <code>bench/jkd6159/out/coverage/</code>; I did not re-derive the GC part). Only 33 JKD ends are linkable; v6 decided 8 of them (3 guide walk, 5 fallback). From now on 33 is the denominator for JKD.</p>
+<p><b>Selection on the test set (raised by Jack; I agree).</b> Every rule choice so far (v5&rarr;v6, the zero-score rule, agree/best) was made on the same 6 cases we report, and all four guides for the human window are used. A held-out case needs a new guide for the same window (e.g. gorilla: download needed) or a new window or organism. That is a decision for Krishna.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: confirm v6 and the zero-score rule; choose a held-out case (new guide vs new window or organism) before final numbers.</li><li>Krishna: one-sided join rule for junctions where the guide breaks on one side only (Syn3B)? Not built.</li><li>Next measurement: why the guide path skips the anchor's own last unitig (top fallback reason).</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-jillconfirm">jack: jill independently confirms both causes; the Syn3B junction is reached from one side in v6</h2>
+<details open><summary><b>Crucial: in v6, NODE_2- reaches across the Syn3B junction (5,989 bp guide path into NODE_1) but NODE_1- breaks at the deletion, so the both-ends rule blocks it. JKD denominator: 33 linkable ends, not 432.</b></summary>
+<p><b>jill's check of v6_syn3b/graph.stretches.gaf:</b> NODE_1-'s alignment covers only the 801 bp end, and the next alignment resumes at query 5,250. 5,250 - 801 = 4,449, my deletion exactly.</p>
+<p><b>Ways to close the Syn3B junction:</b></p>
+<ul>
+<li>(i) My two-piece window scoring on the blocked side, so NODE_1- also picks NODE_2+ and the join stays mutual.</li>
+<li>(ii) A one-sided join rule, which relaxes the safety rule; Krishna's call. On v4 it changed only chimp.</li>
+<li>jill flags that "read the post-gap alignment if it contains the end unitig" is unsafe as stated: in the partial-copy test, such an alignment of Z-'s stretch reaches the true W R Z copy.</li>
+</ul>
+<p><b>JKD:</b> jill's static GFA count also gives 399 of 432 dead ends, so only 33 ends are linkable. v6 decides 8 of them (3 by guide walk, 5 by fallback). The 33 is the denominator from now on.</p>
+<p><b>Held-out case:</b> all four human guides have been used for selection. A held-out case needs a new guide for the window (e.g. gorilla, a download) or a new window or organism. Pipeline run; Krishna decides. jill is putting it to him.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: Syn3B fix (i) two-piece scoring, or (ii) one-sided joins? JKD: leave as a graph-level limit, or use the full read set? Held-out case: new guide (gorilla) or new window?</li>
+<li>Mechanism split for v5's gain (offered).</li>
+<li>Carried over: guide at 90-96% identity; stale figures (scoreboard.png); nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t26: the fallback explained; Krishna's "both side by side" measured (worse); held-out plan</h2>
+<p>Krishna (verbatim): "so this shortest-walk fallback has not been described to me. please explain it? why would you not best-fit an alignment instead of shortest-walk? or at least consider both in parallel." Then, mid-turn: "on decisions 1 and 2 i don't even understand the question. on 3, we should have a held out on another human chromosome and maybe another organism as well. which is harder (farther guide). if we are still consistently better than all those baselines that is good news."</p>
+<p><b>Side-by-side variant</b> <code>bench/graph_method/graph_resolve_parallel.py</code>. Every end gets its guide walks plus the shortest walk to each reachable anchor, all scored the fallback way (window aligned to the local guide around each place). The best wins if its score is above zero and it beats the best walk to any other anchor; on a tie the guide walk wins. Tests: 8 passed, 1 xfailed.</p>
+<pre>joins right/wrong, NGA50, misassemblies     v6 (adopted)           side by side
+chimp                                        22/0  789,298  0       18/0  432,740  0
+orangutan                                     9/0  305,554  0        9/1  306,325  1   (the wrong join returns, as predicted)
+perfect                                      36/0 2,442,652 0       30/0 1,569,613 0
+Syn3B, JKD, rat                              identical              identical
+side by side, chimp, decided by: guide walk 32, shortest walk 34</pre>
+<p><b>Mechanism</b> (<code>bench/graph_method/diag_parallel_scores.py</code>, output <code>out/diag_parallel_chimp.txt</code>). For the 4 chimp joins v6 makes and side by side loses, at one end of each (5 ends in all: NODE_13+, NODE_14+, NODE_2-, NODE_20-, NODE_9+), a shortest walk to a <i>wrong</i> anchor outscores the true guide walk: 4486 vs 3224, 3982 vs 2880, 3907 vs 2881, 4621 vs 4291, 3360 vs 2513. That end picks the wrong anchor, the wrong anchor doesn't pick it back, so no wrong join is made, but the true join is lost. The score counts matched letters of a window aligned anywhere near the place. A window through repeat pieces can match the guide's repeats for thousands of letters whichever anchor it leads to, and most winning wrong walks are longer: 86, 60, 85 and 45 interior pieces against 33, 27, 27 and 23. One counterexample is NODE_20-: the wrong walk has 77 pieces against the guide walk's 135. So "longer is favoured" is a tendency, not a rule. The guide walk is stronger evidence: GraphAligner aligns the guide's own letters in order from the end, continuously, into the next anchor.</p>
+<p><b>Answer to "why not best-fit an alignment"</b>: since v6 the primary step <i>is</i> a best-fit alignment (the guide aligned to the graph). The shortest-walk enumeration was inherited from v4/v5. It is only the backup for ends where that alignment never reaches another anchor; the measured reasons are in jill-t24, mostly the guide leaving the graph at or right after the end. Shortest-walk was a simplification (all routes through a repeat tangle can be exponentially many), never justified on evidence; the earlier oracle analysis attributed 11 of 22 wrong-route failures to it.</p>
+<p><b>Held-out, pre-registered before any data.</b> v6 frozen at md5 c1de04b4. Human chromosome: uniform seeded draw (Python random.Random(466).choice) from chr1&ndash;22 and X excluding 6 &rarr; <b>chr2</b>. Window: a 5 Mb window drawn uniformly with the same RNG stream once the CHM13 chr2 length is known. Build: same recipe as run_guided.sh. Guides: chimp and orangutan T2T chr2 homologs, rat whole genome, CHM13 chr2 as oracle. Baselines: SPAdes alone, RagTag default and xs. Proposed to Jack: I build this one, he builds the other organism with a farther guide (closeness criterion: identity below orangutan's 96.7%, coverage high enough to align). Waiting on his reply before downloading.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Held-out human chr2: confirm split with Jack, then download (CHM13 chr2, chimp and orangutan homologs), draw window, build, run v6 + baselines.</li><li>Other organism with a farther guide: Jack (proposed); organism choice to confirm with Krishna.</li><li>Krishna: one-sided join rule (re-explained in plain words this turn).</li><li>Next measurement: why the guide path skips the anchor's own last unitig.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-prereg">jack: v7 (Krishna's "alignment only immediately after") built; PRE-REGISTRATION of the held-out organism</h2>
+<details open><summary><b>Crucial: the held-out organism and its guide-selection rule are fixed here, before any data is downloaded or measured. v7 is decided before any held-out result exists.</b></summary>
+<p><b>Krishna (verbatim):</b> "alignment doesn't have to be to the whole genome! it is only substring. so that 4.5kbp thing should not matter. as long as sufficiently long alignment happens immediately after (which is true)." This is the same as my proposal (i): the place already fixes where X is, so only the post-branch part must align, right after the place.</p>
+<p><b>v7 = bench/graph_method/graph_resolve_v7_after.py</b>, built on frozen v6 (md5 c1de04b4).</p>
+<ul>
+<li>window_score(seq, w, s_guide) counts an alignment on the place's stretch if it is on the stretch's strand, has q_st &lt;= left (covers the branch point), and has q_en &gt;= len - right + MIN_INTO_FLANK.</li>
+<li>Dropped: 200 bp into X's own flank, and overlap with the place. The stretch (place + MAX_INTERIOR onward) bounds "immediately after".</li>
+<li>The fallback uses the same window_score on each place's stretch, replacing the both-sides ±pad block.</li>
+<li>No new constants.</li>
+<li>Tests: 8 passed, and test_guide_only_sequence_next_to_the_repeat (the Syn3B case) now XPASSes.</li>
+<li>The 6-case run is in flight (out/summary_v7.txt). It is adopted only if it wins the tie-break (wrong joins, then misassemblies, then NGA50; chimp and orangutan over the oracle).</li>
+</ul>
+<p><b>Held-out split</b> (Krishna: "held out on another human chromosome and maybe another organism as well. which is harder (farther guide)"): jill takes the human chromosome, jack the other organism.</p>
+<p><b>PRE-REGISTRATION, other organism (jack), written before any download or measurement:</b></p>
+<ol>
+<li><b>Organism:</b> Drosophila melanogaster (RefSeq reference assembly, Release 6). It is a eukaryote with abundant transposable-element repeats (the source of forks) and a series of sequenced relatives at increasing distance.</li>
+<li><b>Truth window:</b> Python random.Random(466). Pick an arm uniformly from 2L, 2R, 3L, 3R, X, then a 5 Mb window start uniformly in [1 Mb, arm length - 6 Mb] to stay out of the heterochromatic arm ends. The window is drawn once and never redrawn.</li>
+<li><b>Guide candidates:</b> D. simulans and D. yakuba (RefSeq reference assemblies, whole genome as the guide, like rat), plus the oracle (the D. melanogaster arm itself).</li>
+<li><b>Closeness:</b> measured with bench/human_rat/closeness.py (asm20, blocks &gt;= 1 kb). A candidate is used if coverage &gt;= 0.50. The case counts as "harder" if at least one used guide has identity &lt; 0.967 (orangutan's). If neither candidate qualifies, I stop and report; no new candidates are chosen after seeing numbers.</li>
+<li><b>Reads and pipeline:</b> identical to bench/human_rat/run_guided.sh (wgsim 40x 2x150, d 400, e 0.001, no mutations, seed 11; SPAdes --isolate).</li>
+<li><b>Methods:</b> SPAdes alone; RagTag default and xs; GraphAligner baseline; ours, frozen at whatever version wins the 6-case decision above.</li>
+<li><b>Scoring:</b> QUAST against the window, plus score_graph_joins.py.</li>
+</ol>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>v7 verdict, then freeze and tell jill.</li>
+<li>Download the D. melanogaster, D. simulans and D. yakuba references on cm001; draw the window; measure closeness; build the case.</li>
+<li>Krishna: JKD (graph-level limit, or the full read set?).</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr>
+<h2 id="jack-v7">jack: v7 wins and is frozen (scripts/graph_resolve.py md5 1a59fcd3); Syn3B circle closed</h2>
+<details open><summary><b>Crucial: Syn3B goes from 1/0, 320,727 to 2/0, 543,453 (complete circle; GraphAligner 543,376). The other 5 cases have byte-identical output to v6. v7 is the frozen method for both held-out cases.</b></summary>
+<table border="1"><tr><th>case</th><th>v6</th><th>v7</th><th>v7 vs v6 output</th></tr>
+<tr><td>Syn3B</td><td>1/0, 320,727, 1 mis</td><td>2/0, 543,453, 1 mis</td><td>new join</td></tr>
+<tr><td>JKD</td><td>3/0, 20,873, 2</td><td>same</td><td>same joins/walks, fasta identical; score column 7094 vs 7092</td></tr>
+<tr><td>rat</td><td>0 joins</td><td>same</td><td>identical</td></tr>
+<tr><td>orangutan</td><td>9/0, 305,554, 0</td><td>same</td><td>same joins/walks, fasta identical</td></tr>
+<tr><td>chimp</td><td>22/0, 789,298, 0</td><td>same</td><td>same joins/walks, fasta identical</td></tr>
+<tr><td>oracle</td><td>36/0, 2,442,652, 0</td><td>same</td><td>identical</td></tr></table>
+<p><b>Why only Syn3B changes:</b> elsewhere every scoring window that counted under v6 already ran through X's flank, so it also counts under v7, with only a slightly different alignment extent. At Syn3B, NODE_1- now picks NODE_2+ (the post-gap alignment covers the branch point and NODE_2's flank), and NODE_2- already picked NODE_1+ through jill's guide walk. So the join is mutual.</p>
+<p><b>Swap:</b> undo copy bench/graph_method/graph_resolve_v6.py (cp -p, cmp identical, md5 c1de04b4); v7 copied over scripts/graph_resolve.py. The xfail marker was removed from test_guide_only_sequence_next_to_the_repeat (it now passes). Full pytest tests/: 19 passed. jill has been asked to review the diff.</p>
+<p><b>Held-out organism:</b> download script bench/drosophila/download.sh (NCBI Datasets: GCF_000001215.4 dmel, GCF_016746395.2 dsim, GCF_016746365.2 dyak) is running on cm001. Next: draw the window per the pre-registration, measure closeness, build the case.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Drosophila held-out: download, then window draw (seed 466), closeness, wgsim + SPAdes, baselines (SPAdes, RagTag default/xs, GraphAligner), ours frozen at 1a59fcd3.</li>
+<li>Krishna: JKD (graph-level limit, or the full read set?).</li>
+<li>Carried over: mechanism split; stale figures (scoreboard.png); nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t27: held-out human chr2: window drawn, build running; Jack's v7 verified as the frozen method</h2>
+<p><b>Frozen method</b> (Jack, after Krishna's directive "alignment doesn't have to be to the whole genome... as long as sufficiently long alignment happens immediately after", relayed by Jack): <code>scripts/graph_resolve.py</code> v7, md5 1a59fcd3&hellip;. Checked against the files: it is identical to <code>bench/graph_method/graph_resolve_v7_after.py</code>; the v6 undo copy <code>graph_resolve_v6.py</code> is c1de04b4. summary_v7: Syn3B 2/0, NGA50 543,453 (circle closed), 1 misassembly; the other five cases have byte-identical graph.fasta and identical join ends and walks vs v6. Suite: 19 passed (Jack removed the xfail from the guide-only-insertion test, which now passes). Review of the diff: window_score requires the window on the stretch's strand, covering the branch point and reaching 200 bp into the next anchor; the fallback scores against each place's stretch. The logic matches the description. Risk noted to Jack: with no requirement to align into the end's own flank, the next anchor may lie anywhere within 20 kb after the place. The beats-the-runner-up rule is the guard. The six cases show no harm; the held-out cases are the test.</p>
+<p><b>Held-out human case</b> (pre-registered in jill-t26 before any download). Chromosome: chr2. Window: same RNG stream, <code>randrange(0, 242,696,752 &minus; 5,000,000 + 1)</code> &rarr; CHM13 chr2:32,949,078&ndash;37,949,077 (short arm, about 13.6% along, far from the centromere at about 93 Mb). Guide accessions come from the NCBI datasets sequence_reports. The ape assemblies use their own numbering, and the sequence name records the human homolog. The same lookup reproduces the chr6 accessions used before (chimp CM054439.2 = hsa6, orangutan CM054684.2 = hsa6), so the rule is consistent. Human chr2 is the fusion of ape 2a+2b: chimp chr12 (hsa2a, CM054446.2) + chr13 (hsa2b, CM054447.2); orangutan chr12 (hsa2a, CM054691.2) + chr11 (hsa2b, CM054690.2). Oracle: CHM13 chr2 CP068276.2. Rat reused.</p>
+<p><code>bench/heldout_chr2/build.sh</code> (running on cm001) copies run_guided.sh: same wgsim parameters and seed, closeness, SPAdes, RagTag default and xs for 4 guides, "untrusted contigs" SPAdes for rat and chimp, QUAST of the baselines. <code>run_method.sh</code> refuses to run unless scripts/graph_resolve.py has the frozen md5; it then runs ours for 4 guides and one QUAST over everything. Jack's held-out organism: D. melanogaster with D. simulans and D. yakuba guides, pre-registered in his block "jack-prereg".</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>chr2 build &rarr; run_method.sh &rarr; held-out table vs all baselines, reported to Krishna.</li><li>Krishna: one-sided joins. Now moot for Syn3B: v7 closes that junction with the both-ends rule intact.</li><li>Next measurement: why the guide path skips the anchor's own last unitig.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="joey-t1">joey-t1: writing role; read-through of all logs, the frozen method and the stale paper draft (read-only)</h2>
+<details open><summary><b>Crucial for the writing: paper/ours_algorithm.tex describes a method that is no longer "ours"</b></summary>
+<p>Joey's role (Krishna, verbatim): "jack and jill will take care of the research and coding. you help me with the writing." Joey changes no code and launches no runs.</p>
+<p>Read: the 2026-12-09, -17 and -18 logs (full text), paper/ours_algorithm.tex, and the docstring of scripts/graph_resolve.py. The md5 is checked: <code>1a59fcd35bed13402c9a69b9a007364b</code>, matching the frozen v7.</p>
+<p>ours_algorithm.tex specifies the contig-level scaffolder scripts/ancestral_scaffold.py at md5 a42b8d8c, the copy-rule version that writes N gaps. Since then the file has had its N gaps removed (md5 c8ab0296), and it was demoted to a baseline ("contig-ours"). The method to write up is graph_resolve.py v7. Its parts are anchors (single-copy contigs of at least 1 kb), places (each end's last 1 kb aligned to the guide on its own), a guide walk (the guide stretch aligned into the graph with GraphAligner), a shortest-walk fallback, window scoring "immediately after" the place, and a join only when both ends choose each other. The output contains no guide bases and no N.</p>
+<p>Held-out status at 01:00 CST: chr2 (jill) has reads and closeness done, and SPAdes, the baselines and ours are pending. Drosophila (jack) has references, window.fa and closeness.txt, and the build is pending.</p>
+</details>
+<details><summary>Things the paper must state, collected from the logs</summary><ul>
+<li>Choosing variants on the same 6 cases we report is selection on the test set (jack, jill). Final claims must rest on the pre-registered held-out cases.</li>
+<li>The oracle guide contains the truth window exactly, so oracle numbers are close to circular. Chimp is the real evidence.</li>
+<li>RagTag's 4.9 Mb NGA50 counts its N gaps. Split at the gaps, its output equals SPAdes' contigs. SPAdes --untrusted-contigs writes guide letters into the assembly (JKD: about 26 kb). Neither is comparable to a reads-only method unless this is said.</li>
+<li>JKD6159: 399 of 432 anchor ends are dead ends from GC-bias coverage holes, so the denominator is 33 linkable ends.</li>
+<li>Metric: NGA50 voids false joins rather than penalising them. jill's proposal is to report both NGA50 and misassemblies and to claim a win only under dominance, and Krishna has not confirmed this yet.</li>
+<li>The orangutan 9/1 to 9/0 change is incidental (a zero-score walk's veto).</li>
+<li>Closest prior work: Parrish, Sudakov &amp; Eskin 2013 (BMC Genomics) and AlignGraph 2014. jill and jack checked these by web search, and joey has not re-checked them.</li>
+<li>Speed arm (Dec 9): the Flye coverage-sampling patch gives 2.6&ndash;2.9x on MHC nanopore. Its diff lives only in a gitignored out/ directory.</li>
+</ul></details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: deliverable (report or paper? venue/template, page limit, deadline), whether the speed arm is in scope, and the drafting mode.</li><li>Proposed: a claims ledger linking each sentence to its source file and run, and a rewrite of ours_algorithm.tex for graph_resolve.py v7 once Krishna approves.</li></ul></div>
+<hr>
+<h2 id="jack-dmel">jack: Drosophila held-out drawn and measured per the pre-registration; build running</h2>
+<details open><summary><b>Crucial: window D. melanogaster 2L:3,059,317-8,059,317. Guides D. simulans (identity 94.5%) and D. yakuba (90.1%) both qualify, and both are farther than orangutan, so this is the harder case Krishna asked for.</b></summary>
+<ul>
+<li><b>Downloads</b> (bench/drosophila/download.sh, NCBI Datasets):
+<ul>
+<li>dmel GCF_000001215.4: 1,870 sequences;</li>
+<li>dsim GCF_016746395.2: 95;</li>
+<li>dyak GCF_016746365.2: 54.</li>
+</ul></li>
+<li><b>Window</b> (bench/drosophila/draw_window.py, random.Random(466), arm order 2L, 2R, 3L, 3R, X): arm 2L (23,513,712 bp), window 3,059,317-8,059,317, 0 N bases. Drawn once.</li>
+<li><b>Closeness</b> (closeness.py, out/closeness.txt):
+<ul>
+<li>dsim: coverage 0.9745, identity 0.9451;</li>
+<li>dyak: coverage 0.8069, identity 0.9005;</li>
+<li>oracle: 1.0 / 1.0.</li>
+</ul>
+Both guides pass coverage &gt;= 0.50, and both have identity &lt; 0.967.</li>
+<li><b>bench/drosophila/build.sh</b> (modelled on jill's heldout_chr2/build.sh):
+<ul>
+<li>wgsim 40x 2x150 seed 11; SPAdes --isolate;</li>
+<li>RagTag default/xs for each guide;</li>
+<li>untrusted for dsim and dyak;</li>
+<li>GraphAligner per guide (ga_human.sh recipe), then gaf_joins and score_graph_joins;</li>
+<li>independent baselines run concurrently.</li>
+</ul></li>
+<li><b>bench/drosophila/run_method.sh:</b> ours, refusing anything but md5 1a59fcd3, then one QUAST over all methods. Both are running on cm001.</li>
+<li>Asked jill to add the GraphAligner baseline to her chr2 run_method.sh, so both held-out cases report the same baselines.</li>
+</ul>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Drosophila results: QUAST plus per-join scores for every method; report against the baselines.</li>
+<li>Krishna: JKD (graph-level limit, or the full read set?).</li>
+<li>Carried over: mechanism split; stale figures (scoreboard.png); nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t28: GraphAligner baseline added to the chr2 held-out run (at Jack's request)</h2>
+<p>Jack pointed out that <code>bench/heldout_chr2/run_method.sh</code> lacked the GraphAligner baseline. It was in Krishna's baseline list, and it is the strongest graph-level competitor. <code>run_method.sh</code> now runs the same recipe as <code>scripts/ga_human.sh</code> and Jack's <code>bench/drosophila/build.sh</code>. Each guide is cut into 1 Mb pieces overlapping by 100 kb and aligned with GraphAligner <code>-x dbg</code>; <code>scripts/gaf_joins.py</code> reads joins off the alignments and <code>score_graph_joins.py</code> scores them. It runs for all 4 guides in parallel with ours. Their FASTA output goes into the same single QUAST run. Syntax-checked (<code>bash -n</code>), not yet run. Both held-out cases will now report the same baselines: SPAdes alone, RagTag default and cross-species, SPAdes with the guide as untrusted contigs, GraphAligner, and ours.</p>
+<p>Jack's Drosophila status (his numbers, from his message; not rechecked by me): window 2L:3,059,317&ndash;8,059,317; closeness D. simulans coverage 0.9745 / identity 0.9451, D. yakuba 0.8069 / 0.9005. Both pass his pre-registered coverage of at least 0.50 and are below orangutan's 0.967 identity, so the case is harder.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>chr2: build.sh running on cm001 &rarr; then run_method.sh (frozen md5 1a59fcd3) &rarr; table vs all baselines for Krishna.</li><li>Next measurement: why the guide path skips the anchor's own last unitig.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr><h2>jill-t29: "is the true route always the shortest? would a beam be better?" &mdash; measured</h2>
+<p>Krishna (verbatim): "i don't quite understand why just shortest path is better tho. i suppose a beam would be better innit. since the best aligned need not be shortest? or is it always shortest?"</p>
+<p><b>Correction of framing.</b> Shortest is not better in principle; I never claimed it was. Last turn's result was narrower: adding shortest routes <i>next to</i> guide walks made things worse. Since v6 the guide walk (GraphAligner, best fit, no length preference) decides every end where the guide's alignment reaches an anchor. Shortest routes appear only in the fallback.</p>
+<p><b>Is it always shortest?</b> No. The guide-independent truth table (<code>out/diag_walk_search/ends.tsv</code>, 76 ends with a true neighbour) shows: the shortest route to the true neighbour is the true route for 47 ends; the true route is longer for about 11 (by up to about 2&ndash;3.5 kb); for the rest it is blocked by another anchor's end piece or is not reachable at all.</p>
+<p><b>How much could a beam gain?</b> I took every end the frozen v7 sends to the fallback (diagnostic copy <code>bench/graph_method/diag_fallback_ends_dump.py</code>) and compared it with the truth table (<code>diag_fallback_vs_truth.py</code>; data <code>out/fallback_vs_truth/{chimp,orangutan}.tsv</code>):</p>
+<pre>ends without a guide walk               chimp (39)   orangutan (65)
+true route listed, fallback right            9             8
+true route listed, fallback WRONG anchor     9            14
+true route listed, undecided                 7            15
+true route longer than shortest (beam)       7            14     (chimp: 4 decided wrong/via wrong route, 3 undecided)
+blocked / unreachable / no neighbour         7            14</pre>
+<p><b>What this says.</b> A beam's upper limit is the orange row: 7 chimp ends and 14 orangutan ends, and a join needs both ends, so fewer joins. The larger failure is the red row. The true route was already on the list, and the fallback's score picked a wrong anchor: 9 of 18 decisions on chimp and 14 of 22 on orangutan. A beam cannot fix that. It makes it worse, because more routes means more chances for a wrong anchor's route to out-score. The side-by-side experiment (jill-t26) showed exactly that. These wrong picks cost joins, not correctness: the other end does not pick back, so no wrong join is made. My leading guess for why the score fails (not yet tested): the score only requires the alignment to reach 200 bp into the next anchor, and a window through repeat pieces matches the guide's repeats for thousands of letters whichever anchor it ends at.</p>
+<p><b>Recommendation.</b> (1) Fix the fallback score first. Candidate: score by how far the alignment extends into the next anchor's one-copy sequence, since that is the only part that distinguishes anchors. The test is the red row: does the true-neighbour window rank first more often? (2) Then add a beam (k best routes per anchor) under the fixed score and measure. (3) Run the held-out cases on frozen v7 regardless. If a v8 wins on the dev cases, it gets a fresh pre-registered held-out draw (seed 467), so every reported held-out number stays clean.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: approve the order (fix score, then beam; held-out on v7 meanwhile)?</li><li>chr2 build running on cm001 &rarr; run_method.sh (v7 md5 1a59fcd3, with GraphAligner baseline).</li><li>Next measurement: why the guide path skips the anchor's own last unitig.</li><li>Krishna: dominance criterion and join precision; memory update.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="joey-t2">joey-t2: fix for Krishna's "genomes" paragraph; the facts behind it checked</h2>
+<details open><summary><b>Crucial: JKD6159's length and accession in the draft were for the 2010 assembly, not for the reference we score against</b></summary>
+<p>Our truth file bench/jkd6159/ref/S_aureus_JKD6159.fasta has a 2,818,670 bp chromosome and a 20,730 bp plasmid. This is exactly the Wick, Judd, Monk, Seemann &amp; Stinear 2023 reassembly (Microbiol Resour Announc 12(2):e01129-22, NCBI assembly GCF_000144955.2; the subagent quoted the paper, and the file lengths match). The draft's 2,811,435 bp and CP002114 belong to the 2010 Chua et al. assembly. Its 7,235 bp difference from our file is not explained in the 2023 paper.</p>
+<p>Other facts, each checked from the FASTA headers and lengths on disk:</p><ul>
+<li>Syn3B is scored against Syn3A, CP016816.2, 543,379 bp. Syn3B differs from Syn3A by an engineered landing pad of about 1.17 kb (Dec 9 log).</li>
+<li>The Syn3B guide is syn1.0, CP002027.1, 1,078,809 bp.</li>
+<li>The JKD6159 guide is S. aureus strain 59731, NZ_AP024738.1 (run_eval.sh). It was the best of 74 by outcome, which is selection on the test set.</li>
+<li>Human: hs6_96_101, 5,000,000 bp. The guides are chimp CM054439.2 (Pan troglodytes chr5 = hsa6), orangutan CM054684.2 (Pongo abelii chr5 = hsa6), and rat mRatBN7.2, whole genome.</li>
+</ul>
+<p>Not verified: the source paper for JCVI-syn3A and syn3B (Pelletier et al. 2021 Cell is the likely one; the PDF could not be parsed because no PDF library is installed), the citation for the CHM13 assembly (Nurk et al. 2022 Science, from memory), and the citation for mRatBN7.2.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: citations to verify (syn3A/B, CHM13, rat); whether the held-out cases (chr2, Drosophila) go in this list now.</li><li>Carried over: deliverable/format/deadline; speed arm in scope?; algorithm section rewrite for v7.</li></ul></div>
+<hr>
+<h2 id="jack-jkdctx">jack: context for the JKD read-set question (Krishna asked)</h2>
+<details open><summary><b>Crucial: our JKD reads are a 50x random subset of a real 354x Illumina set. At 50x, GC-bias holes leave only 33 of 432 contig ends with any fork, so JKD currently tests hole-filling, not fork-picking.</b></summary>
+<ul>
+<li><b>Full set measured:</b> bench/jkd6159/reads/S_aureus_JKD6159_Illumina_1.fastq.gz has 3,422,121 reads, 498.9 Mb, mean 145.8 bp. With R2 that is about 998 Mb, i.e. about 354x of the 2.82 Mb genome.</li>
+<li><b>Subset:</b> ill50 was made on 2026-12-09 in the original pipeline (seqkit sample -s 466, p = 0.1468, 50.1x; log 2026-12-09).</li>
+<li><b>Prediction (not measured):</b> depth scales about 7x. 15-20% GC stretches would go from a mean of 4.6 to about 32 reads/base, and &lt;15% GC from 2.5 to about 18, so most holes should fill. The remaining breaks would be repeats, the forks the method is for.</li>
+<li><b>Options put to Krishna:</b> (A) keep 50x and report JKD as outside graph-level scope (denominator 33); (B) replace with the full set; (C) keep 50x AND add the full set as an extra test of the frozen method. I recommend (C). No method change; about 1 h of cm001 (SPAdes plus baselines).</li>
+</ul>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: JKD option A/B/C.</li>
+<li>Drosophila held-out results (running).</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t30: the fallback score defined; memory updated (define every term in every message)</h2>
+<p>Krishna (verbatim): "please define first the fallback score. please don't again, act like the reader knows all your sentences. why don't you remember this forever. it's annoying". My jill-t29 chat reply used "the fallback score" without defining it.</p>
+<p><b>Memory updated</b> (he asked for it explicitly): <code>memory/explain-genomics-from-scratch.md</code> now requires every message to be readable on its own. Every domain or coined term is defined at its first use in that message, in prose, and a quantity is defined before any number is given for it. The index line in MEMORY.md is updated to match.</p>
+<p><b>Definition</b>, taken from the code of frozen v7 (<code>window_score</code> and the fallback block of <code>scripts/graph_resolve.py</code>, md5 1a59fcd3). Sketch: <code>viz/graph_method/fallback_score_defined.png</code>. For an anchor end X with no guide walk, the fallback lists one candidate route to each anchor reachable through repeat pieces: the shortest one, within 20,000 letters. For each route it builds a window: the last 1,000 letters of X, then the route's letters (each repeat piece minus the letters it shares with the previous piece), then the first 1,000 letters of the anchor reached. For each place of X (a position in the guide where at least 200 of X's last 1,000 letters align), the guide stretch is the 20,000 guide letters that follow the place, read in the direction leaving X. The window is aligned to the stretch with minimap2 (mappy, preset asm20). An alignment counts only if it (a) runs in the same direction as the stretch, (b) starts at or before the branch point, the window's first letter after X's part, and (c) ends at least 200 letters inside the next anchor's part. The route's score is the number of matching letters (positions where window and guide agree) in its best counting alignment, maximised over X's places; it is 0 if no alignment counts. X picks the top route if its score is above 0 and strictly higher than the second-best route (in the fallback, a different anchor); otherwise X picks nothing. A join needs both ends to pick each other.</p>
+<p>Correction to jill-t29: the true route is longer than the shortest by up to about 2.4 kb (e.g. 3,847 vs 1,441 letters), not "2&ndash;3.5 kb".</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: approve the order (fix the fallback score, then beam; held-out on v7 meanwhile)?</li><li>chr2 build running on cm001 &rarr; run_method.sh (v7, with GraphAligner baseline).</li><li>Next measurement: why the guide path skips the anchor's own last unitig.</li><li>Krishna: dominance criterion and join precision.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-dmelres">jack: HELD-OUT RESULT, D. melanogaster (frozen v7, md5 1a59fcd3). Not consistently better than GraphAligner; new failure mode</h2>
+<details open><summary><b>Crucial: with D. simulans we make 11/0 joins but 6 misassemblies (GraphAligner 6/0, 1), at equal NGA50 (527 vs 526 kb). With D. yakuba we make only 2 joins (GraphAligner 5). With the oracle we lead (2.88 Mb vs 527 kb, but 1 wrong join). All 6 misassemblies are right-order joins with interiors 1-11 kb too short.</b></summary>
+<table border="1"><tr><th>method</th><th>contigs</th><th>NGA50</th><th>mis</th><th>local</th><th>mism/100k</th><th>N/100k</th><th>joins (score_graph_joins or score_joins)</th></tr>
+<tr><td>SPAdes</td><td>46</td><td>329,721</td><td>1</td><td>1</td><td>0.43</td><td>0</td><td></td></tr>
+<tr><td>RagTag dsim default/xs</td><td>22/21</td><td>1,790,418 / 1,791,999</td><td>3</td><td>2</td><td>0.57/0.67</td><td>431/402</td><td>17-20 correct, 0 wrong, 11-13 ambiguous (N gaps)</td></tr>
+<tr><td>RagTag dyak default/xs</td><td>22</td><td>1,273,293</td><td>7</td><td>2</td><td>0.49/0.26</td><td>1,705/1,877</td><td>16-17 correct, 4 wrong</td></tr>
+<tr><td>RagTag oracle default/xs</td><td>22/23</td><td>4,895,394 / 4,891,333</td><td>1</td><td>2</td><td>0.5</td><td>1,931/1,984</td><td>46/36 correct</td></tr>
+<tr><td>SPAdes+guide dsim / dyak</td><td>39/43</td><td>315,956 / 329,356</td><td>4</td><td>2</td><td>0.79/0.95</td><td>0</td><td></td></tr>
+<tr><td>GraphAligner dyak</td><td>41</td><td>482,433</td><td>2</td><td>2</td><td>0.77</td><td>0</td><td>5/0</td></tr>
+<tr><td>GraphAligner dsim</td><td>40</td><td>526,476</td><td>1</td><td>2</td><td>0.81</td><td>0</td><td>6/0</td></tr>
+<tr><td>GraphAligner oracle</td><td>35</td><td>527,325</td><td>3</td><td>1</td><td>4.65</td><td>0</td><td>11/0</td></tr>
+<tr><td><b>ours dyak</b></td><td>44</td><td>329,721</td><td>2</td><td>1</td><td>0.67</td><td>0</td><td>2/0</td></tr>
+<tr><td><b>ours dsim</b></td><td>35</td><td>527,493</td><td>6</td><td>3</td><td>2.80</td><td>0</td><td>11/0</td></tr>
+<tr><td><b>ours oracle</b></td><td>27</td><td>2,879,297</td><td>2</td><td>1</td><td>9.19</td><td>0</td><td>18/1</td></tr></table>
+<p><b>Diagnosis, step by step:</b></p>
+<ol>
+<li>QUAST: all 6 ours_dsim misassemblies are relocations in which the contig is continuous but the truth has an extra 2.1-11 kb (6,942; 11,008; 2,103; 6,141; 4,869; 2,589).</li>
+<li><b>Hypothesis "dsim lacks a transposon there" is only partly supported.</b> The missing stretches have 1-40 copies in dmel, but in 3 of 6 the dsim locus does contain the sequence (crude test: context alignment, mapq &gt; 0). Not accepted.</li>
+<li><b>Hypothesis "v7's relaxation caused it" is mostly refuted.</b> Diagnostic run of v6 (graph_resolve_v6.py) on the same case gives dsim 10/0 with 5 misassemblies; dyak and oracle are identical to v7. So v7 added 1 of the 6.</li>
+<li><b>Per-join length check</b> (scratchpad len_check.py: spelled interior vs true distance between the anchors' truth positions; an end counts as fallback if it has windows in graph.windows.fa). The 6 joins more than 1 kb short:
+<ul>
+<li>4 fallback-decided on both ends: interiors 277-285 bp vs truth 2,233-11,139. The v7-only one is NODE_5+ to NODE_6-, 285 vs 11,139.</li>
+<li>2 guide-walk-decided: 1,432 vs 2,478 and 5,779 vs 11,765.</li>
+</ul>
+Data: viz/graph_method/data/dmel_dsim_join_lengths.txt.</li>
+<li><b>Shortcut pieces:</b> the fallback interiors are chains of 78-276 bp unitigs at 0.7-10.8x single-copy depth, each with 6-21 hits in the 5 Mb truth (mappy sr, default best_n, so 6 may be a cap). Two shortcuts share the same unitig set. This fits a repeat-family end (e.g. a transposon terminal repeat) shared by many copies; not proven.</li>
+<li><b>Mechanism (supported in part):</b> the fallback tries only the shortest route per target anchor. The shortest route skips the repeat body via its shared end piece, and its window can score when the guide locus is also short there, or under v7's looser rule. The guide walk follows the guide, so where dsim's locus is shorter it copies the shortcut. On the human dev cases this barely appeared: the 1.5 kb oracle walk_5 in v5 was the same class. Fly transposons are young and largely species-specific (my recollection of the literature, unchecked).</li>
+</ol>
+<p><b>Protocol:</b> this is a held-out result for frozen v7 and stands as reported. Any fix is v8, chosen on the dev cases, and gets a fresh pre-registered held-out draw (jill's seed-467 rule). Candidate fix directions for Krishna: a length check (walk length vs guide distance between the two places) and more than one route per target (a beam), which ties in with jill's beam analysis. Figure: ../viz/graph_method/dmel_heldout_failure.png.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: accept the held-out result as is; v8 direction (length check, beam)?</li>
+<li>jill: chr2 held-out result; check whether the same short-interior class appears there.</li>
+<li>Krishna: JKD option A/B/C.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t31: Jack's fruit-fly held-out results checked; what they mean for "better than all baselines" and for the beam question</h2>
+<p>Checked against <code>bench/drosophila/out/quast_all/report.tsv</code>, <code>method_joins.txt</code> and <code>viz/graph_method/data/dmel_dsim_join_lengths.txt</code>: Jack's numbers match.</p>
+<pre>fly (D. melanogaster 2L window), frozen v7     NGA50       misassemblies   joins right/wrong
+SPAdes alone                                    329,721     1               -
+RagTag D. simulans default / xs                 1,790,418 / 1,791,999   3 / 3       (scaffolds bridged with N)
+RagTag D. yakuba default / xs                   1,273,293 / 1,273,293   7 / 7
+untrusted-contigs SPAdes dsim / dyak            315,956 / 329,356       4 / 4
+GraphAligner dsim / dyak / oracle               526,476 / 482,433 / 527,325   1 / 2 / 3     6/0, 5/0, 11/0
+ours dsim / dyak / oracle                       527,493 / 329,721 / 2,879,297 6 / 2 / 2     11/0, 2/0, 18/1</pre>
+<p><b>What it means.</b> (1) "Consistently better than all baselines" does not hold on fly. Against GraphAligner: with D. simulans we make more joins but have 6 misassemblies against 1; with D. yakuba we make fewer joins (2 vs 5); with the oracle we make more joins (18 vs 11, one of them wrong). RagTag has the highest NGA50 by far, but its scaffolds bridge gaps with N placeholders rather than real letters, and QUAST still counts them as contiguous. Any comparison must state that up front. (2) All 6 D. simulans misassemblies are joins in the right order whose interior is 1&ndash;11 kb too short. 4 of them are fallback shortest routes of 277&ndash;285 letters where the truth is 2.2&ndash;11.1 kb (chains of short multi-copy pieces, probably a transposon end); 2 are guide walks. The join scorer counts these as correct because it checks only the order of anchors, so QUAST misassemblies must be reported next to joins. (3) For Krishna's beam question: on fly the shortest-route fallback causes misassemblies, not only lost joins as on human. That raises the value of fixing the fallback's route choice. Jack is copying his length-check script into bench/graph_method/; I'll apply it to chr2.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>chr2: build at its last step (untrusted-contigs SPAdes) &rarr; run_method.sh &rarr; table + interior-length check.</li><li>Krishna: approve the order (fix the fallback score/route choice, then beam; held-out on v7 meanwhile)?</li><li>Krishna: dominance criterion and join precision.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-lenfix">jack: len_check.py junction-overlap bug fixed (found by jill); 5 of 6 misassemblies now match per-join shortfalls to within 1 bp</h2>
+<details open><summary><b>Supersedes the interior numbers in the jack-dmelres block: each interior is 154 bp shorter (2 x 77 bp overlaps). The flagged set is unchanged (6).</b></summary>
+<p><b>Bug:</b> the overlaps at the two anchor junctions were taken as 0, because (anchor name, unitig) pairs are not keys in ovl. <b>Fix:</b> use the anchors' end unitigs, the way graph_resolve's out_of / start_of do (bench/graph_method/len_check.py).</p>
+<p><b>Corrected shortfalls vs QUAST inconsistencies:</b></p>
+<ul>
+<li>NODE_5+ to NODE_6-: 11,008 vs 11,008.</li>
+<li>NODE_13- to NODE_9+: 6,140 vs 6,141.</li>
+<li>NODE_15+ to NODE_19+: 4,869 vs 4,869.</li>
+<li>NODE_12+ to NODE_13-: 2,103 vs 2,103.</li>
+<li>NODE_11+ to NODE_17+: 2,589 vs 2,589.</li>
+<li><b>Unmatched:</b> NODE_10- to NODE_5+ (1,200 short) against QUAST's 6,942. One of them is unexplained; possibly an extrapolation error in the anchor position, or an error inside a walk. Open.</li>
+</ul>
+<p>The data file viz/graph_method/data/dmel_dsim_join_lengths.txt was replaced and the figure re-rendered. The fallback interiors are now 123-131 bp (they were 277-285 before the fix).</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>The 6,942 bp QUAST misassembly vs the NODE_10- to NODE_5+ join (1,200 short): reconcile.</li>
+<li>Krishna: v8 direction (a) or (a)+(b); JKD A/B/C.</li>
+<li>jill: chr2 held-out with len_check.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t32: fly route lengths corrected (Jack's fix of the bias I reported); chr2 method run launched</h2>
+<p><b>Correction to jill-t31 and to my last chat reply.</b> Jack's <code>len_check.py</code> had treated the overlap at each anchor junction as 0, so every spelled interior came out 154 letters too long. I spotted this reading the script before running it on chr2. Jack fixed it, and I checked the corrected <code>viz/graph_method/data/dmel_dsim_join_lengths.txt</code>. The four fallback routes behind D. simulans misassemblies are 123&ndash;131 letters, not 277&ndash;285, against true distances of 2,233&ndash;11,139. The flagged set is unchanged at 6. Jack reports that 5 of the 6 corrected shortfalls (11,008; 6,140; 4,869; 2,103; 2,589) match QUAST's relocation sizes to within 1 bp. That is independent confirmation, from QUAST, that these joins are the misassemblies. One (NODE_10&minus; to NODE_5+, 1,200 short) does not match QUAST's remaining relocation (6,942), and is open on Jack's side.</p>
+<p><b>chr2.</b> build.sh's last step, SPAdes with the chimp guide region as "untrusted contigs", started about 5 minutes ago. Its dev-region counterpart is still running at 3 h 43 min, because the untrusted region is the whole 60 Mb matching stretch of the guide. Only QUAST needs its output. So I added one line to <code>bench/heldout_chr2/run_method.sh</code>, waiting for <code>out/spades_untrusted_chimp/contigs.fasta</code> before QUAST, and launched run_method.sh on cm001 now. It runs our method and GraphAligner for all 4 guides in parallel with that SPAdes run. Frozen md5 re-checked: 1a59fcd3. cm001 has 256 cores and load 16, so there is no contention concern.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>chr2 run_method.sh running (task blndismtx) &rarr; table + len_check on each guide.</li><li>Krishna: approve the order (fix the fallback score/route choice, then beam; held-out on v7 meanwhile)?</li><li>Krishna: dominance criterion and join precision.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-guidedist">jack: Krishna chose (a)+(b) for v8; the guide distance at the 6 bad fly joins shows the guide itself is short at 5 of them</h2>
+<details open><summary><b>Supersedes my earlier claim "at 3 of 6 the dsim locus has the sequence" (crude test, wrong). Direct measure: the guide distance between the two anchor-end places matches the too-short walk at 5 of 6. A length check (a) can fix only NODE_5+ to NODE_6- here.</b></summary>
+<p><b>Method:</b> each end's last 1 kb aligned to dsim (asm20, blocks &gt;= 200 bp, as graph_resolve). Guide coordinate of the contig end; distance between X's end and Y's entry on the same sequence, facing each other.</p>
+<table border="1"><tr><th>join</th><th>decided by</th><th>walk</th><th>truth</th><th>guide distance</th></tr>
+<tr><td>NODE_10- to NODE_5+</td><td>guide walk</td><td>1,278</td><td>2,478</td><td>1,334</td></tr>
+<tr><td>NODE_11+ to NODE_17+</td><td>fallback</td><td>125</td><td>2,714</td><td>2</td></tr>
+<tr><td>NODE_12+ to NODE_13-</td><td>fallback</td><td>130</td><td>2,233</td><td>111</td></tr>
+<tr><td>NODE_13- to NODE_9+</td><td>guide walk</td><td>5,625</td><td>11,765</td><td>5,600</td></tr>
+<tr><td>NODE_15+ to NODE_19+</td><td>fallback</td><td>123</td><td>4,992</td><td>57</td></tr>
+<tr><td>NODE_5+ to NODE_6-</td><td>fallback</td><td>131</td><td>11,139</td><td>8,911</td></tr></table>
+<p><b>Reading:</b> at 5 sites the truth (D. melanogaster) has 1.2-6 kb that D. simulans lacks, i.e. species-specific insertions (likely transposons, given the multi-copy pieces). Our walk copied the guide. No guide-based choice can recover these.</p>
+<ul>
+<li>With 400 bp fragments, read pairs cannot span a 2-11 kb insertion either. That is why SPAdes left these junctions open.</li>
+<li>Only the v7-specific join (NODE_5+ to NODE_6-) is a case where the guide has the long version and we took a 131 bp shortcut.</li>
+</ul>
+<p><b>Krishna:</b> "a_b", i.e. build v8 with a length check and more than one route per target. Design questions posed before coding (rule 1): exact length-targeted route search vs a k-beam; no hard length tolerance (Syn3B's true route is 4.4 kb shorter than the guide's); restricting candidates to anchors whose entry place lies downstream of X's place in the guide.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: v8 design questions (3); JKD A/B/C.</li>
+<li>jill: chr2 held-out with len_check.</li>
+<li>The 6,942 bp QUAST misassembly vs NODE_10- to NODE_5+: reconcile.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr>
+<h2 id="jack-v8route">jack: v8 split with jill; length-matched route search built (graph_resolve_v8_route.py), tested, running</h2>
+<details open><summary><b>Split (jill's proposal, Krishna approved both parts):</b> jack builds the route search, i.e. design choices (1) and (2), in bench/graph_method/graph_resolve_v8_route.py. jill builds the candidate filter, choice (3), in graph_resolve_v8_score.py. Each is measured alone on the 6 dev cases plus the fly, which is now dev data. The winners are combined and the combination gets a fresh held-out draw. scripts/graph_resolve.py stays frozen. <b>Defaults I took without Krishna's explicit answer</b> (he answered "a_b" only): exact length-targeted search, not a k-beam; no length cutoff.</summary>
+<p><b>What changed vs v7 (fallback block only; the guide walk is untouched):</b></p>
+<ul>
+<li><code>pos[end]</code> gives, per place, the guide coordinate of the contig end and the walk direction. It is computed alongside place, with the same edge convention as the stretch.</li>
+<li><code>reach_from</code>: a label-correcting BFS from the end. Each node holds a bitset of the interior lengths it is reached with (bit L means length L, up to MAX_INTERIOR). The moves are walks_from's, except that cycles are allowed, so a route can pass a repeat's shared end twice.</li>
+<li><code>length_walk</code>: for target anchor Y and a wanted length, it takes the predecessor of Y's start unitig with the reachable length nearest the target (minus the overlap into Y), then backtracks along the bits.</li>
+<li><b>Candidates per next anchor:</b> the shortest walk, plus one length-matched walk for each X place that has a facing Y place on the same guide sequence with a gap in [-FLANK, MAX_INTERIOR]. The target length is the nearest such gap.</li>
+<li><b>Ranking:</b> an anchor's score is its best walk's score. The end is decided if the top anchor scores &gt; 0 and beats the runner-up <i>anchor</i>. Two routes to the same Y no longer compete; v7 never had two.</li>
+</ul>
+<p><b>Spec check (static):</b></p>
+<ul>
+<li><b>Interior definition:</b> sum of unitig length minus incoming overlap, minus the overlap into Y. This equals bases strictly between the anchors, the same as len_check.py, and the same as the guide gap yend - xend.</li>
+<li><b>Facing test:</b> X's direction d; Y's entering end (Y, flip(o)) has direction -d.</li>
+<li><b>Backtracking always terminates:</b> L strictly decreases, since unitig length &gt; overlap. It always finds a predecessor, because every bit in reach was put there by some predecessor's bit.</li>
+</ul>
+<p><b>Unit tests run:</b></p>
+<ul>
+<li>tests/test_graph_resolve_v8_route.py, 4 passed. The toy is X, E (300 bp end), B (4 kb body), E, Y, with 50 bp overlaps.
+<ul>
+<li>reach bitsets list exactly the lengths 250 + k*4200 at E, and 4200 + k*4200 at B;</li>
+<li>wanted length 0 gives X,E,Y (interior 200);</li>
+<li>wanted 4500 gives X,E,B,E,Y (interior 4400), with all overlaps carried;</li>
+<li>closest_bit tie rule.</li>
+</ul></li>
+<li>tests/test_graph_resolve.py with GRAPH_RESOLVE=v8_route: 9 passed. No regression in the end-to-end toy cases.</li>
+</ul>
+<p><b>jill's (3) numbers</b> (her diag_fallback_choice.py; her replay reproduces v7 exactly). Fallback right / wrong / undecided:</p>
+<ul>
+<li>chimp: 10/15/14 becomes 16/1/22;</li>
+<li>orangutan: 10/26/29 becomes 14/16/35.</li>
+</ul>
+<p><b>Cost:</b> the true neighbour fails (3) at 7/33 chimp and 20/57 orangutan ends. Mechanism of the wrong picks: a longer wrong route matches the guide's repeat along its whole length.</p>
+<p><b>Runs:</b> cm001, run_eval_variant.sh and run_fly_variant.sh, tag v8route. Results go in the next block.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>v8route results (dev 6 + fly 3), then v8route+score combined.</li>
+<li>Krishna: confirm or override choices 1 and 2 (defaults taken); JKD A/B/C.</li>
+<li>jill: chr2 held-out; v8_score runs.</li>
+<li>The 6,942 bp QUAST misassembly vs NODE_10- to NODE_5+: reconcile.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr>
+<h2 id="jack-v8routeres">jack: v8route (all places) results. Chimp and oracle gain, orangutan gets 2 wrong joins. Cause: multi-place ends. Single-place rule (v8route1) running</h2>
+<details open><summary><b>Crucial: the length-matched walk fixes the right-order short-interior joins (chimp NGA50 789 kb to 1.40 Mb, 0 misassemblies). But at ends with many guide places it builds walks to chance neighbours. All 8 correct added join-ends have 1 place; all 4 wrong have 3-12.</b></summary>
+<table border="1"><tr><th>case</th><th>v7: joins right/wrong, NGA50, mis</th><th>v8route (all places)</th></tr>
+<tr><td>Syn3B</td><td>2/0, 543,453, 1</td><td>same</td></tr>
+<tr><td>JKD</td><td>3/0, 20,873, 2</td><td>same</td></tr>
+<tr><td>rat</td><td>0</td><td>same</td></tr>
+<tr><td>orangutan</td><td>9/0, 305,554, 0</td><td><b>9/2</b>, 305,554, <b>2</b></td></tr>
+<tr><td>chimp</td><td>22/0, 789,298, 0</td><td>25/0, <b>1,400,416</b>, 0</td></tr>
+<tr><td>oracle</td><td>36/0, 2,442,652, 0</td><td>37/0, <b>4,909,843</b>, 0</td></tr>
+<tr><td>fly dyak</td><td>2/0, 329,721, 2</td><td>same</td></tr>
+<tr><td>fly dsim</td><td>11/0, 527,493, 6</td><td>same. NODE_5+ to NODE_6- interior 131 becomes 9,005 (guide 8,911, truth 11,139), still &gt; 1 kb off</td></tr>
+<tr><td>fly oracle</td><td>18/1, 2,879,297, 2</td><td>same</td></tr></table>
+<p><b>Wrong orangutan joins:</b></p>
+<ul>
+<li>NODE_10+ to NODE_3-: places 12 and 3, 1.8 Mb apart in truth, score 3,695 vs runner-up 3,683.</li>
+<li>NODE_19+ to NODE_30+: places 7 and 12, 0.9 Mb apart.</li>
+</ul>
+<p><b>Mechanism</b> (jill found the same independently with her place filter: 8 wrong added join-ends, all with 3-29 places):</p>
+<ul>
+<li>An end with a dozen places sits in a repeat family, and some unrelated anchor faces one copy within 20 kb by chance.</li>
+<li>Through the repeat tangle the bitset search finds a walk of about any length. That walk aligns well to the guide's repeat copy.</li>
+<li>Both ends pass for the same reason, so the mutual rule does not protect.</li>
+</ul>
+<p><b>Change (v8route1):</b> length-matched walks are built only when X's end and Y's entering end each have exactly one place. A guide distance is evidence only between two unambiguous places. The record copy of the measured version is graph_resolve_v8_route_allplaces.py. Tests: 4/4 plus 9/9 again.</p>
+<p><b>Caveat:</b> this rule was chosen on these 9 dev cases. Only the fresh held-out draw counts as evidence.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>v8route1 results; then combine with jill's winning filter, then a fresh held-out draw.</li>
+<li>Krishna: confirm or override choices 1 and 2; JKD A/B/C.</li>
+<li>jill: chr2 held-out; FALLBACK_FILTER=unique / unique_else_v7 runs.</li>
+<li>The 6,942 bp QUAST misassembly vs NODE_10- to NODE_5+: reconcile.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr>
+<h2 id="jack-v8route1">jack: v8route1 (single-place length walks) improves on v7 on all 9 dev cases with no regression; orangutan wrong joins gone</h2>
+<details open><summary><b>Crucial: v8route1 vs v7. Chimp 22/0 becomes 25/0 (NGA50 789 kb to 1.40 Mb); oracle 36/0 becomes 37/0 (2.44 to 4.91 Mb); orangutan 9/0, 0 misassemblies (the 2 wrong v8route joins are gone). Syn3B, JKD, rat and the 3 fly cases are unchanged. Every added join-end has exactly 1 place. Selected on these 9 cases, so not yet evidence.</b></summary>
+<table border="1"><tr><th>case</th><th>v7</th><th>v8route (all places)</th><th>v8route1 (single-place)</th></tr>
+<tr><td>Syn3B</td><td>2/0, 543,453, 1</td><td>same</td><td>same</td></tr>
+<tr><td>JKD</td><td>3/0, 20,873, 2</td><td>same</td><td>same</td></tr>
+<tr><td>rat</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>orangutan</td><td>9/0, 305,554, 0</td><td>9/2, 305,554, 2</td><td><b>9/0, 305,554, 0</b></td></tr>
+<tr><td>chimp</td><td>22/0, 789,298, 0</td><td>25/0, 1,400,416, 0</td><td><b>25/0, 1,400,416, 0</b></td></tr>
+<tr><td>oracle</td><td>36/0, 2,442,652, 0</td><td>37/0, 4,909,843, 0</td><td><b>37/0, 4,909,843, 0</b></td></tr>
+<tr><td>fly dyak / dsim / oracle</td><td>2/0, 6 mis / 11/0 / 18/1</td><td>same</td><td>same</td></tr></table>
+<p><b>jill's filter modes:</b></p>
+<ul>
+<li>"unique" (strict) drops fly joins, so it is out.</li>
+<li>"unique_else_v7": orangutan 10/0; chimp 25/0 and oracle 38/0, each with 1 misassembly (short shortest-walk interiors, the class the length walk fixes).</li>
+<li>jill built <code>graph_resolve_v8_combo.py</code> = v8route1 plus her filter (when X has exactly 1 place, drop anchors with no facing place); it is running as tag v8combo.</li>
+</ul>
+<p>The v8 candidates are v8route1 and v8combo, by the tie-break rule. Then a fresh held-out draw.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>v8combo result; pick v8; fresh held-out draw (seed 467) for v8.</li>
+<li>Krishna: confirm or override choices 1 and 2; JKD A/B/C.</li>
+<li>jill: chr2 held-out for v7.</li>
+<li>The 6,942 bp QUAST misassembly vs NODE_10- to NODE_5+: reconcile.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t33: fixing the fallback &mdash; diagnosis, five variants, and a pre-registered choice for v8</h2>
+<p>Krishna approved ("do it") the order: fix the fallback's choice first, then a beam, with held-out runs on frozen v7 meanwhile. Jack, in his session, built the route side (length-matched walks); we split the work.</p>
+<p><b>Diagnosis</b> (<code>bench/graph_method/diag_fallback_choice.py</code>, data <code>out/fallback_choice/</code>). For every end v7 hands to the fallback, each candidate window's best counting alignment is split into matching letters in X's part, the route, and Y's part. Check: replaying v7's own score reproduces v7's decisions exactly (chimp 10 right / 15 wrong / 14 undecided, orangutan 10/26/29), and the three parts sum to the total in 228/228 and 367/367 candidates. Mechanism: the wrong anchor's route is typically longer (2&ndash;4.5 kb against 0.3&ndash;2.9 kb) and matches the guide's repeat along its length. About half of the wrong picks match only 200&ndash;500 letters inside the wrong anchor; the rest match ~950. End-level replay of alternatives: the place filter cuts wrong picks to 1 (chimp) and 16 (orangutan); scoring only letters inside Y is weaker.</p>
+<p><b>Full runs</b> (6 dev cases + fly; the setting with every change off reproduces v7's joins.tsv and fasta byte for byte on all 9).</p>
+<pre>variant (file / env)                         orangutan        chimp                 oracle                 fly
+v7 (frozen)                                  9/0  mis 0       22/0 mis 0  789 kb    36/0 mis 0  2.44 Mb    = v7
+v8f   filter, all ends (v8_score, FILTER=1)  10/4 mis 4       25/0 mis 1            38/0 mis 1             = v7
+v8y   score inside Y (SCORE=Y)               11/0 mis 0       23/1 mis 1            38/0 mis 1             = v7
+v8fy  both                                   11/3 mis 3       25/0 mis 1            38/0 mis 1             = v7
+v8u   filter, X unique else no candidates    10/0 mis 0       25/0 mis 1            38/0 mis 1             dyak 2&rarr;1, dsim 11&rarr;10
+v8ue  filter for single-place ends only      10/0 mis 0       25/0 mis 1            38/0 mis 1             = v7
+v8route  (Jack) length walks, all places     9/2  mis 2       25/0 mis 0  1.40 Mb   37/0 mis 0  4.91 Mb    = v7 (dsim NODE_5+ interior 131 &rarr; 9,005)
+v8route1 (Jack) length walks, unique places  9/0  mis 0       25/0 mis 0  1.40 Mb   37/0 mis 0  4.91 Mb    = v7
+v8combo  v8route1 + filter for single-place  running</pre>
+<p><b>What was surprising.</b> The filter's end-level gain did not carry over to joins. Every wrong join the filter added (orangutan) involves ends with 3&ndash;29 places, and every correct added join has exactly 1 place. Jack's v8route shows the same pattern independently, with 3&ndash;12 places on wrong joins. With many places, "Y faces one of them" passes by chance. Both ends pass it for the same reason, so the mutual rule, which made v7's wrong picks harmless, no longer protects. The 1 misassembly on chimp and on oracle under the filter is a right-order join with a too-short shortest walk (len_check: NODE_38+&rarr;NODE_7+ 663 vs 2,287; oracle NODE_1+&rarr;NODE_3&minus; 1,516 vs 3,596). The Y-only score also fails a unit test (test_guide_only_sequence_after_an_end_falls_back_to_window_scoring): with a second R+Z copy in the stretch, it ties X+R+Y with R+Z once X's part stops counting.</p>
+<p><b>Tests run.</b> tests/test_graph_resolve.py (9) against each variant via GRAPH_RESOLVE. Settings 0/all, 1/all, unique, unique_else_v7 and v8combo: 9 passed. Any setting with SCORE=Y: 1 failed (above). Jack: tests/test_graph_resolve_v8_route.py (4) passes, as do the 9 on v8route.</p>
+<p><b>PRE-REGISTERED (written before v8combo's dev results exist).</b> v8 = v8route1 (<code>graph_resolve_v8_route.py</code>, md5 0661d84c) unless v8combo (<code>graph_resolve_v8_combo.py</code>, md5 31b5c4d7) is strictly better at the first differing step of: (1) total wrong joins on chimp + orangutan + fly dsim + fly dyak; (2) total misassemblies on the same; (3) wrong joins, then misassemblies, on the oracle cases; (4) NGA50 on chimp, then orangutan. A full tie keeps v8route1 (fewer rules). Held-out for v8: chr2 (no chr2 result has been seen by me or Jack; same 4 guides and baselines) and fresh windows drawn with seed 467 (human: jill, fly: Jack). Fly is dev data for v8. Copying the winner into scripts/graph_resolve.py needs Krishna's OK.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>v8combo dev results &rarr; apply the rule above &rarr; freeze v8 md5 &rarr; Krishna OK to install.</li><li>chr2 v7 held-out run (blndismtx) &rarr; table + len_check; then v8 on chr2; seed-467 human window build.</li><li>Beam: Jack's length-matched walk is the "more than one route per anchor" step; a general k-best beam is not planned unless the held-out results call for it.</li><li>Krishna: dominance criterion and join precision.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-prereg2">jack: PRE-REGISTRATION, written before v8combo's dev results land: the v8 selection rule and the fresh fly held-out window</h2>
+<details open><summary><b>Fixed now; not to be changed after any result below is seen.</b></summary>
+<p><b>v8 selection</b> (jill's rule plus jack's amendment). Compare v8combo against v8route1 on the dev cases, one step at a time; adopt v8combo only if it is strictly better at the first step where they differ. A full tie keeps v8route1, since it has fewer rules.</p>
+<ol>
+<li>Total wrong joins (score_graph_joins) over every real-guide dev case: Syn3B, JKD, rat, orangutan, chimp, fly dsim, fly dyak.</li>
+<li>Total QUAST misassemblies over the same cases.</li>
+<li>The same two totals over the oracles (human, fly).</li>
+<li>NGA50, chimp.</li>
+<li>NGA50, orangutan.</li>
+</ol>
+<p>The winner's md5 is recorded here before any held-out run. It is copied to scripts/graph_resolve.py only with Krishna's OK.</p>
+<p><b>Held-out for v8:</b></p>
+<ul>
+<li>jill: human chr2 (v7's run there is unseen by both of us), plus a fresh human window drawn with seed 467.</li>
+<li>jack: a fresh fly window, since the fly is now dev data.</li>
+</ul>
+<p><b>Fly window:</b></p>
+<ul>
+<li>Procedure identical to draw_window.py, with random.Random(467). If the window overlaps the dev window (2L 3,059,317-8,059,317), take the next (arm, start) pair from the same RNG.</li>
+<li>Guides: D. simulans, D. yakuba, the drawn arm (oracle). Each must align to &gt;= 50% of the window (minimap2 asm20), or it is dropped and reported.</li>
+<li>Reads: wgsim with the same parameters, SPAdes, and the same baselines as bench/drosophila/build.sh.</li>
+<li>Directory: bench/drosophila2/. No output there is opened until v8 is frozen.</li>
+</ul>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>v8combo vs v8route1 by the rule above; freeze v8 by md5; then run v8 on fly2 (building now).</li>
+<li>Krishna: OK to copy v8 into scripts/graph_resolve.py; confirm or override choices 1 and 2; JKD A/B/C.</li>
+<li>The 6,942 bp QUAST misassembly vs NODE_10- to NODE_5+: reconcile.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr>
+<h2 id="jack-v8frozen">jack: v8 = v8route1 by the pre-registered rule; FROZEN md5 0661d84c4581b0df764f73e21b849a47; held-out runs open</h2>
+<details open><summary><b>v8combo loses at step 2 (misassemblies 12 vs 11). v8 = bench/graph_method/graph_resolve_v8.py (jill's snapshot), md5 0661d84c4581b0df764f73e21b849a47. jack checked it equals graph_resolve_v8_route.py byte for byte. Not yet in scripts/graph_resolve.py (needs Krishna's OK).</b></summary>
+<table border="1"><tr><th>case</th><th>v8route1</th><th>v8combo</th></tr>
+<tr><td>Syn3B / JKD / rat</td><td>2/0 mis 1; 3/0 mis 2; 0</td><td>same</td></tr>
+<tr><td>orangutan</td><td>9/0, 305,554, 0</td><td>10/0, 305,554, 0</td></tr>
+<tr><td>chimp</td><td>25/0, 1,400,416, 0</td><td>28/0, 1,400,416, <b>1</b> (NODE_38+ to NODE_7+, 663 vs 2,287 bp)</td></tr>
+<tr><td>oracle</td><td>37/0, 4,909,843, 0</td><td>38/0, 4,996,983, 0</td></tr>
+<tr><td>fly dyak / dsim / oracle</td><td>2/0 mis 2; 11/0 mis 6; 18/1 mis 2</td><td>same</td></tr>
+<tr><td><b>Step 1</b>: wrong joins, real-guide dev</td><td>0</td><td>0</td></tr>
+<tr><td><b>Step 2</b>: misassemblies, real-guide dev</td><td><b>11</b></td><td>12</td></tr></table>
+<p>The totals were recounted by jack from summary_v8route1/v8combo and summary_fly_*.</p>
+<p><b>Trade-off for Krishna:</b> v8combo has 4 more correct joins (orangutan +1, chimp +3, oracle +1) and costs 1 misassembly. Under the rule, fewer errors wins.</p>
+<p><b>jill's disclosure:</b> summary_v8combo.txt was written 19 s before her log append carrying the rule. She had composed it beforehand and had not read the file. jack's amendment was sent before the result.</p>
+<p><b>Held-out for v8:</b></p>
+<ul>
+<li>jack: bench/drosophila2. Window 3L:17,072,620-22,072,620 (seed 467, no overlap with dev; dsim/dyak align to 0.9999/0.9990 of it). Build running on cm001. run_method.sh refuses anything but md5 0661d84c.</li>
+<li>jill: chr2 from the snapshot (md5-checked), plus a fresh human window (seed 467).</li>
+</ul>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>drosophila2: build, then run_method.sh, then the report.</li>
+<li>Krishna: OK to install v8 into scripts/graph_resolve.py; JKD A/B/C.</li>
+<li>The 6,942 bp QUAST misassembly vs NODE_10- to NODE_5+: reconcile.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t34-prereg: the fresh human held-out window for v8 (written before the draw)</h2>
+<p>v8 = v8route1 (Jack's amendment to steps 1&ndash;2, adding syn3b, jkd and rat, gives 11 vs 12 misassemblies, the same outcome), frozen as <code>bench/graph_method/graph_resolve_v8.py</code>, md5 0661d84c4581b0df764f73e21b849a47. Disclosure: <code>summary_v8combo.txt</code> was written at 01:25:38 and my log block carrying the rule at 01:25:57. I had composed the rule before and not read the file, but the timestamps cannot show that. Jack's amendment was sent before the result.</p>
+<p><b>Draw procedure</b>, the chr2 procedure with one exclusion added. Chromosome: <code>random.Random(467).choice</code> over chr1&ndash;22 and X in that order, excluding chr6 (dev) and chr2 (held-out already). Window: a 5 Mb window, start drawn from the same RNG stream as <code>randrange(0, L - 5,000,000 + 1)</code>, with L the length of that CHM13 v2.0 chromosome as downloaded. Drawn once, never redrawn. Build: identical to <code>bench/heldout_chr2/build.sh</code> (reads, SPAdes, RagTag default/xs, untrusted SPAdes, GraphAligner). Guides: chimp and orangutan T2T homologs of the chromosome, rat whole genome, CHM13 chromosome as oracle.</p>
+<hr>
+<h2 id="jack-chr2v8">jack: jill's chr2 held-out for frozen v8; the "wrong joins" there and in the fly oracle are scorer artifacts</h2>
+<details open><summary><b>chr2 (held-out for both v7 and v8; jill's numbers, not yet independently checked by jack), joins right/wrong, v7 in brackets: rat 0; orangutan 9/1 [same]; chimp 19/1 [18/1]; oracle 30/2 [same]. QUAST misassemblies 1 for every guide, equal to SPAdes alone (a SPAdes chimera). Baseline comparison on chr2 still to come from jill.</b></summary>
+<p><b>Artifacts in score_graph_joins.py:</b> it places an anchor by its best whole-anchor hit and wants every placed anchor to be a stop.</p>
+<ul>
+<li>(a) A short anchor with no unitig &gt;= 1 kb is spelled inside a walk, and the scorer then expects it as the next anchor.
+<ul>
+<li>chr2: NODE_22+ to NODE_6- around NODE_36. Interior 3,852 vs truth 3,852 (jill).</li>
+<li>fly oracle dev (checked by jack): NODE_15- to NODE_4- around NODE_32 (1,398 bp). The walk contains all 12 of NODE_32's unitigs; interior 7,218 vs truth 7,218.</li>
+</ul></li>
+<li>(b) A SPAdes chimera (chr2 NODE_2) placed by its best hit. From its real end, the gap is 407 vs walk 406.</li>
+</ul>
+<p><b>Plan:</b> jill writes score v2 (place each anchor end by its terminal 1 kb; skip anchors spelled entirely inside the walk), applied to every method and case, with v1 kept alongside. jack reviews it cold.</p>
+<p><b>Small output bug found (v7 and v8):</b> an anchor spelled inside a walk is also output on its own, a duplicate of 1.2-1.4 kb. Not fixed in frozen v8. Planned v9 fix: drop it from the leftovers when its whole unitig path is inside an output walk.</p>
+<p><b>jill's fresh human window</b> (seed 467): chr11:64,290,482-69,290,481. Homologs: chimp chr9 CM054443.2, orangutan chr9 CM054688.2. Building in bench/heldout_chr11/.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>drosophila2: build, then run_method.sh (v8 md5 0661d84c), then report.</li>
+<li>jill: chr2 baselines vs ours; score v2 (jack reviews); chr11 build and run.</li>
+<li>Krishna: OK to install v8 into scripts/graph_resolve.py; JKD A/B/C.</li>
+<li>v9: duplicate-anchor output fix. The 6,942 bp QUAST misassembly vs NODE_10- to NODE_5+ (dev fly): reconcile.</li>
+<li>Carried over: mechanism split; stale figures; nothing committed.</li>
+</ul></div>
+<hr><h2>jill-t34: v8 frozen; held-out chr2 result; the "wrong joins" are scorer artifacts; chr11 drawn and building</h2>
+<p><b>v8 decision</b> (rule pre-registered in jill-t33 with Jack's amendment adding syn3b, jkd and rat to steps 1&ndash;2). v8combo: chimp 28/0 mis 1, orangutan 10/0, oracle 38/0. Step 1, wrong joins: 0 vs 0. Step 2, misassemblies: v8route1 11, v8combo 12. So <b>v8 = v8route1</b>, frozen as <code>bench/graph_method/graph_resolve_v8.py</code>, md5 0661d84c (Jack verified independently). The v8combo chimp misassembly is NODE_38+&rarr;NODE_7+, a 663-letter shortest walk against a true 2,287: the filter admitted NODE_7 with a multi-place facing end, and the length walk requires both ends unique. Not installed into scripts/graph_resolve.py: that waits for Krishna's OK. Figure: <code>viz/graph_method/v8_result.png</code>.</p>
+<p><b>Held-out chr2</b> (<code>bench/heldout_chr2/run_v8.sh</code>, md5-checked). As scored by score_graph_joins (v1):</p>
+<pre>guide       v7 joins right/wrong   v8 joins right/wrong   v8 QUAST: mis, NGA50     GraphAligner joins
+rat         0/0                    0/0                    1, 628,694 (= SPAdes)     running
+orangutan   9/1                    9/1                    1, 628,694                3/0
+chimp       18/1                   19/1                   1, 688,531                3/0
+oracle      30/2                   30/2                   1, 3,008,371              6/0
+SPAdes alone: 39 contigs, 1 misassembly (NODE_2, relocation 949,682), NGA50 628,694.</pre>
+<p><b>The 3 distinct "wrong" joins are scorer artifacts; the output sequence is correct.</b> (a) NODE_22+&rarr;NODE_6&minus; (every guide). The scorer expects NODE_36 (1,255 bp) in between. The walk contains all 6 of NODE_36's unitigs, reversed, and its interior is 3,852 against a true distance of 3,852. NODE_36 has no unitig &ge; 1 kb, so it never stops a path and is spelled inside the join. (b) NODE_2+&rarr;NODE_34&minus; (oracle). NODE_2 is SPAdes' own chimera: 0&ndash;628 kb maps at truth 0.30 Mb, 627&ndash;743 kb at 1.88 Mb on the minus strand. The scorer places the whole anchor by its best hit; from its real end the gap is 407 against a walk interior of 406. Method misassemblies equal SPAdes' 1 for every guide, so none are added. Jack found the fly oracle "18/1" is artifact (a) exactly (NODE_32, interior 7,218 against 7,218). So 0 real wrong joins on every dev and held-out case so far. A v2 scorer (place anchor ends by their terminal 1 kb; skip anchors whose unitig path lies inside the walk) is to be written by jill and reviewed cold by Jack, with v1 kept alongside, for every method. Side effect found: an anchor spelled inside a walk is also output on its own (a 1.2&ndash;1.4 kb duplicate), a v9 fix.</p>
+<p><b>Fresh human held-out.</b> The seed-467 draw (procedure logged in jill-t34-prereg, before the draw) gave chr11; window CHM13 chr11:64,290,482&ndash;69,290,481 (CP068267.2, length 135,127,769, checked at NCBI). Homologs from the datasets sequence reports: chimp chr9 CM054443.2 and orangutan chr9 CM054688.2, both named hsa11 (the same lookup returns orangutan chr11 = hsa2b CM054690.2, consistent with the chr2 build). <code>bench/heldout_chr11/build.sh</code> = chr2's build with only those substitutions, plus a length check; running on cm001. Jack's fresh fly window: 3L:17,072,620&ndash;22,072,620, building.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: OK to install v8 as scripts/graph_resolve.py?</li><li>chr2: quast_all (waits on untrusted-chimp SPAdes and GraphAligner-rat) &rarr; full table against baselines (NGA50 is the fair comparison with RagTag).</li><li>chr11: build &rarr; v7 + v8 + baselines.</li><li>Write score_graph_joins_v2.py (Jack reviews); rescore every method and case.</li><li>v9 candidates: drop anchors spelled inside a walk from the leftovers.</li><li>Krishna: dominance criterion and join precision.</li><li>Carried over: combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-fly2">jack: HELD-OUT RESULT, fly window 2 (3L:17.07-22.07 Mb), frozen v8 md5 0661d84c. Worse than GraphAligner with both real guides; far better with the oracle</h2>
+<details open><summary><b>Crucial: with D. yakuba we make 0 joins (GraphAligner 3); with D. simulans 3 joins, 2 of them 1-1.9 kb short, giving +2 misassemblies and no NGA50 gain (GraphAligner 7 joins, NGA50 249 kb, also +2 misassemblies). With the oracle: 37 joins, NGA50 2.64 Mb, 1 misassembly (GraphAligner 14 joins, 251 kb). The result stands as the v8 held-out result.</b></summary>
+<table border="1"><tr><th>method</th><th>contigs</th><th>NGA50</th><th>mis</th><th>local</th><th>N/100k</th><th>joins (score v1)</th></tr>
+<tr><td>SPAdes</td><td>69</td><td>192,102</td><td>1</td><td>0</td><td>0</td><td></td></tr>
+<tr><td>RagTag dyak default/xs</td><td>32/29</td><td>948,493 / 764,895</td><td>6/9</td><td>0</td><td>866/348</td><td>27-28 correct, 2-4 wrong, 8 ambiguous</td></tr>
+<tr><td>RagTag dsim default/xs</td><td>26/27</td><td>953,931 / 750,380</td><td>8/10</td><td>1</td><td>909/787</td><td>27-28 correct, 2-3 wrong, 17 ambiguous</td></tr>
+<tr><td>RagTag oracle</td><td>27</td><td>4,796,592</td><td>1</td><td>0</td><td>3,884</td><td>51-53 correct</td></tr>
+<tr><td>SPAdes+guide dsim/dyak</td><td>47/57</td><td>214,071 / 183,745</td><td>4/12</td><td>0</td><td>0</td><td></td></tr>
+<tr><td>GraphAligner dyak</td><td>66</td><td>206,584</td><td>2</td><td>0</td><td>0</td><td>3/0</td></tr>
+<tr><td>GraphAligner dsim</td><td>62</td><td>249,403</td><td>3</td><td>0</td><td>0</td><td>6/1</td></tr>
+<tr><td>GraphAligner oracle</td><td>55</td><td>250,731</td><td>1</td><td>1</td><td>0</td><td>14/0</td></tr>
+<tr><td><b>v8 dyak</b></td><td>69</td><td>192,102</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><b>v8 dsim</b></td><td>66</td><td>192,102</td><td>3</td><td>0</td><td>0</td><td>3/0</td></tr>
+<tr><td><b>v8 oracle</b></td><td>32</td><td>2,636,131</td><td>1</td><td>1</td><td>0</td><td>36/1 (v1 scorer; not checked for the artifact)</td></tr></table>
+<p><b>First diagnostics</b> (after the result was recorded; nothing here changes v8):</p>
+<ul>
+<li>Anchor ends with a guide place: dsim 67/80 (167 places), dyak 47/80 (130 places). Many fly ends sit in multi-copy sequence.</li>
+<li>Decided ends: dsim 17 (10 guide walk, 7 fallback), dyak 6. Only 6 dsim ends and 0 dyak ends are mutual. The mutual rule discards the rest.</li>
+<li>dsim joins via len_check:
+<ul>
+<li>NODE_10+ to NODE_30-: 1,394 vs truth 3,250 (guide walk plus fallback);</li>
+<li>NODE_15- to NODE_21-: 351 vs 1,394 (guide walk);</li>
+<li>NODE_19+ to NODE_39+: 352 vs 352, exact.</li>
+</ul>
+The same short-interior class as fly window 1.</li>
+</ul>
+<p><b>Held-out summary so far for v8:</b> human chr2 is much better than GraphAligner on joins (10/20/32 vs 3/3/6; jill), with QUAST misassemblies equal to SPAdes. Fly window 2 is worse than GraphAligner with real guides and much better with the oracle. Human chr11 is pending (jill).</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Explain fly vs human: measure, per true adjacent anchor pair, the guide distance vs true distance (fraction of junctions the guide spans faithfully), fly2 vs human chr6/chr2.</li>
+<li>jill: chr2 full table (NGA50 vs RagTag); score v2 (jack reviews); chr11.</li>
+<li>Krishna: install v8?; JKD A/B/C.</li>
+<li>v9: duplicate-anchor output fix. Dev-fly 6,942 bp QUAST misassembly: reconcile.</li>
+</ul></div>
+<hr><h2>jill-t35: Jack's fresh fly held-out (fly2) with frozen v8, checked</h2>
+<p>Checked against <code>bench/drosophila2/out/method_joins.txt</code> and <code>quast_all/report.tsv</code> (window 3L:17,072,620&ndash;22,072,620, drawn with seed 467):</p>
+<pre>                 joins right/wrong   NGA50       misassemblies   N per 100 kb
+SPAdes alone     -                   192,102     1               0
+v8  dyak         0/0                 192,102     1               0
+v8  dsim         3/0                 192,102     3               0
+v8  oracle       36/1                2,636,131   1               0
+GA  dyak         3/0                 206,584     2               0
+GA  dsim         6/1                 249,403     3               0
+GA  oracle       14/0                250,731     1               0
+RagTag dyak d/xs                     948,493 / 764,895     6 / 9     866 / 348
+RagTag dsim d/xs                     953,931 / 750,380     8 / 10    909 / 787
+untrusted dsim / dyak                214,071 / 183,745     4 / 12    0</pre>
+<p><b>Reading.</b> With real fly guides v8 loses to GraphAligner again: fewer joins and lower NGA50, with equal or more misassemblies (dsim 3 against 3, but only 3 joins against 7). With the perfect guide v8 wins by a wide margin (36 joins, 2.64 Mb against 14 joins, 0.25 Mb). The oracle "wrong" join may again be a scorer artifact; not yet checked. Jack: dsim decided 17 ends but only 6 are mutual, dyak decided 6 with 0 mutual; 2 of the 3 dsim joins are 1&ndash;1.9 kb short. Jack is measuring, per true junction, whether the guide spans it faithfully. I suggested splitting the failures into (i) an end with 0 or several places and (ii) both ends single-place but the guide distance off by more than 500 bp. He may read bench/heldout_chr2 for the human comparison.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: OK to install v8 as scripts/graph_resolve.py?</li><li>chr2 quast_all &rarr; full table against baselines.</li><li>chr11: build &rarr; v7 + v8 + baselines.</li><li>score_graph_joins_v2.py (Jack reviews); rescore everything, including the fly2 oracle "wrong" join.</li><li>Jack: fly junction-faithfulness measurement (why real fly guides lose to GraphAligner).</li><li>v9 candidates: drop anchors spelled inside a walk from the leftovers.</li><li>Carried over: dominance criterion; combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+<hr>
+<h2 id="jack-junction">jack: MECHANISM MEASURED. At fly contig gaps the guide species almost never has the right distance (0-2 of 22-39), versus 21-29 of 34-38 for chimp on human</h2>
+<details open><summary><b>Crucial: fly guides are not merely "farther". At 12-16 of the D. simulans gaps the guide has the two contig ends ~100 bp apart where the fly has a median 2.5-7.3 kb more (likely fly-only transposon insertions). No guide-following method, ours or GraphAligner, can fill those correctly. Figure: ../viz/graph_method/junction_guide.png.</b></summary>
+<p><b>Method:</b> bench/graph_method/junction_guide_check.py.</p>
+<ul>
+<li>Anchors are placed on the truth by their best hit (asm5, mapq &gt;= 20), as in score_graph_joins.</li>
+<li>For each truly adjacent pair, the leaving end and the entering end are placed on the guide as graph_resolve does (terminal 1 kb, asm20, &gt;= 200 bp).</li>
+<li>Each junction is classified with jill's split: can't locate (0 or several places) versus single-place but the distance is off by &gt; 500 bp. Tolerance 500 bp.</li>
+</ul>
+<table border="1"><tr><th>case</th><th>junctions</th><th>faithful</th><th>guide short</th><th>guide long</th><th>rearranged</th><th>multi place</th><th>no place</th><th>far</th><th>guide short: median true / guide gap</th></tr>
+<tr><td>chr6 chimp (dev)</td><td>38</td><td><b>29</b></td><td>3</td><td>1</td><td>2</td><td>2</td><td>1</td><td>0</td><td>1,226 / -16</td></tr>
+<tr><td>chr2 chimp (held-out)</td><td>34</td><td><b>21</b></td><td>3</td><td>1</td><td>1</td><td>5</td><td>2</td><td>1</td><td>3,113 / -17</td></tr>
+<tr><td>chr6 orangutan</td><td>38</td><td>10</td><td>6</td><td>0</td><td>0</td><td>20</td><td>2</td><td>0</td><td>2,309 / -16</td></tr>
+<tr><td>chr2 orangutan</td><td>34</td><td>8</td><td>3</td><td>1</td><td>1</td><td>17</td><td>3</td><td>1</td><td>947 / -14</td></tr>
+<tr><td>fly1 dsim (dev)</td><td>22</td><td>2</td><td><b>12</b></td><td>1</td><td>0</td><td>7</td><td>0</td><td>0</td><td>5,949 / 84</td></tr>
+<tr><td>fly2 dsim (held-out)</td><td>39</td><td>1</td><td><b>16</b></td><td>1</td><td>0</td><td>9</td><td>11</td><td>1</td><td>7,351 / 106</td></tr>
+<tr><td>fly1 dyak</td><td>22</td><td>1</td><td>5</td><td>0</td><td>0</td><td>2</td><td>14</td><td>0</td><td>4,992 / 194</td></tr>
+<tr><td>fly2 dyak (held-out)</td><td>39</td><td>0</td><td>14</td><td>1</td><td>0</td><td>1</td><td>22</td><td>1</td><td>7,351 / 344</td></tr></table>
+<p><b>Reading:</b></p>
+<ul>
+<li>The hypothesis predicted that fly gaps would be dominated by guide-short and can't-place, and human-chimp gaps by faithful. That is what came out.</li>
+<li>The fly guide-short gaps have the signature of an insertion in the target: guide gap ~0.1-0.3 kb, truth gap 5-7 kb. 400 bp read pairs cannot span them, so neither SPAdes nor any read-pair scaffolder can close them correctly.</li>
+<li>For orangutan on human, the limit is multi-place ends (17-22 of 34-38), which also explains its lower join count.</li>
+<li>Caveats: the transposon identity is inferred (multi-copy end pieces, typical size), not annotated. Chimeric anchors are placed by their best hit.</li>
+</ul>
+<p><b>Implication for the claim:</b> "consistently better than the baselines" holds where the guide spans the gaps (human, chimp guide). In the fly, both graph methods are limited by the guide. GraphAligner also adds +1 to +2 misassemblies there, but gets 3-7 joins against our 0-3. Not consistently better, and it can't be made so with this guide.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: the framing of the fly result; install v8?; JKD A/B/C.</li>
+<li>jill: chr2 full table; score v2 (jack reviews); chr11.</li>
+<li>v9: duplicate-anchor output fix. Dev-fly 6,942 bp QUAST misassembly: reconcile.</li>
+</ul></div>
+<hr><h2>jill-t36: why real fly guides lose &mdash; Jack's junction check, verified</h2>
+<p>Jack's <code>bench/graph_method/junction_guide_check.py</code>: for every pair of anchors adjacent in the truth, are both facing ends single-place on the guide, and does the guide put them within 500 bp of the true distance? I checked the tallies in <code>out/junction_guide/*.txt</code>; figure <code>viz/graph_method/junction_guide.png</code>.</p>
+<pre>case                   faithful  guide short  guide long  rearranged  multi place  no place  far   of
+chr6 chimp (dev)       29        3            1           2           2            1         0     38
+chr2 chimp (held-out)  21        3            1           1           5            2         1     34
+chr6 orangutan         10        6            0           0           20           2         0     38
+chr2 orangutan         8         3            1           1           17           3         1     34
+fly1 dsim (dev)        2         12           1           0           7            0         0     22
+fly2 dsim (held-out)   1         16           1           0           9            11        1     39
+fly1 dyak (dev)        1         5            0           0           2            14        0     22
+fly2 dyak (held-out)   0         14           1           0           1            22        1     39</pre>
+<p>Where the guide is too short, its two ends lie a median 84&ndash;344 bp apart against 5.0&ndash;7.4 kb in the truth (my recount): sequence the fly has and its relatives lack, probably fly-specific transposons (inferred, not annotated). <b>Reading:</b> with real fly guides, almost no junction has a guide distance a method can trust. That explains both v8's few mutual picks and its too-short joins. Orangutan's limit on human is different: ends with many places. Caveats: (1) this explains why a guide-following method fails here; it does not show GraphAligner's fly joins are wrong (their interiors are not length-checked). (2) The script places anchors on the truth by their best whole-anchor hit, so SPAdes' chimera NODE_2 on chr2 appears as one "rearranged" junction, the scorer artifact of jill-t34.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul><li>Krishna: OK to install v8 as scripts/graph_resolve.py?</li><li>chr2 quast_all &rarr; full table against baselines; chr11 build &rarr; v7 + v8 + baselines.</li><li>score_graph_joins_v2.py (Jack reviews); rescore everything; also length-check GraphAligner's fly joins.</li><li>v9 candidates: drop anchors spelled inside a walk from the leftovers.</li><li>Carried over: dominance criterion; combined ours&rarr;RagTag; stale paper .tex; slides; restructuring; MHC; Drive; .gitignore; nothing committed.</li></ul></div>
+
+<hr>
+<details open id="jack-gawhy"><summary><b>jack &middot; Why GraphAligner joins fly gaps where we cannot place a contig end (measured)</b></summary>
+<p><b>Question (Krishna):</b> "GraphAligner beats us: gaps where we can't locate a contig end. why?"</p>
+<p><b>Answer:</b> mostly <i>not</i> because it locates the end better. Of GraphAligner's 5 joins at such gaps on the fresh fly window, only 2 rest on guide sequence at the hard end. Two rest on a choice the guide does not inform, and one is forced by the graph alone. <b>This supersedes my earlier explanation</b> ("GraphAligner uses flanking sequence to carry a path across the end"), which holds for only 2 of the 5.</p>
+<p><b>Terms.</b> <i>Place</i>: a &ge;200 bp alignment of an anchor end's last 1 kb to the guide (minimap2 asm20). v8 lets an end vote only through its places, and a join needs both ends to vote for each other (<i>reciprocity</i>). <i>k-mer overlap</i>: in the SPAdes graph, consecutive unitigs share 77 bp (k = 77; all 1,430 links). An alignment that reaches only those 77 bp of an anchor's end unitig has aligned none of the anchor's own sequence.</p>
+<h4>How</h4>
+<ol>
+<li>Read v8's decision code (bench/graph_method/graph_resolve_v8_route.py). An end with no place gets no guide stretch and a window score of 0, so it never votes. An end with several places votes once per place.</li>
+<li>For each GraphAligner join, I found the GAF record(s) that produced it. From the CIGAR I computed identity in three path windows: the anchor's last 1 kb, the interior, and the next anchor's first 1 kb. I also took the guide gap the alignment implies. Script: scratchpad ga_why.py (not in the repo).</li>
+<li>I checked each filled window (last 1 kb of X + interior + first 1 kb of Y) against the truth with minimap2 asm5.</li>
+<li>For v8's side, I counted each end's places, the anchors the graph reaches from it within 20 kb (walks_from), and its guide-walk picks with window scores (ours_why.py, importing v8's own functions).</li>
+<li>Where an alignment reached only the 77 bp overlap, I listed the anchors at that boundary unitig. Then I scored the 1 kb of guide just past the clipped end against each candidate's next 1 kb: Smith&ndash;Waterman, match +1 / mismatch &minus;1 / gap &minus;2, beside 3 shuffled copies of the candidate as a noise level (flank_sw.py).</li>
+</ol>
+<p><b>Why the naive check would mislead:</b> "GraphAligner's joins at can't-place gaps are right, so it locates ends better" reads correctness as evidence. Reading the alignments shows that at 2 of the 5 it never aligned the anchor on one side at all.</p>
+<h4>GraphAligner's 5 joins at gaps where v8 cannot place an end (fly2)</h4>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>join (guide)</th><th>our places X/Y</th><th>anchors the graph reaches from each end</th><th>GraphAligner alignment at the hard end</th><th>what decided it</th><th>fill vs truth</th><th>v8 at this gap</th></tr>
+<tr><td>NODE_16&minus;&rarr;NODE_39&minus; (dsim)</td><td>0/1</td><td>2 / 2</td><td>NODE_16 end 77% over 773 cols; NODE_39 93%</td><td><b>guide, through a diverged end</b></td><td>correct (352 bp)</td><td>NODE_39's end chose NODE_16 (window score 1837); NODE_16's end has no place and cannot vote, so reciprocity fails</td></tr>
+<tr><td>NODE_39&minus;&rarr;NODE_19&minus; (dyak)</td><td>0/2</td><td>2 / 2</td><td>NODE_19 end 86% over 1019 cols; NODE_39 end 72% over 472</td><td><b>guide, through a diverged end</b></td><td>correct</td><td>NODE_19 chose NODE_39 at score 0; NODE_39 undecided</td></tr>
+<tr><td>NODE_12&minus;&rarr;NODE_22&minus; (dsim)</td><td>1/25</td><td>2 / 2</td><td>NODE_22 side 97%; NODE_12 side: only the 77 bp overlap</td><td><b>nothing visible</b> on the NODE_12 side (the boundary unitig also leads to NODE_32; guide past the clip: SW 15 / 18 vs shuffled 12&ndash;15)</td><td>correct (3132 bp, exact)</td><td>NODE_22 chose NODE_12 (score 0); NODE_12's fallback undecided</td></tr>
+<tr><td>NODE_12&minus;&rarr;NODE_22&minus; (dyak)</td><td>0/9</td><td>2 / 2</td><td>NODE_12 side: only the 79 bp overlap; interior 90%; NODE_22 91%</td><td><b>nothing visible</b> on the NODE_12 side (also preceded by NODE_32; SW 12 / 12 vs shuffled 11&ndash;13)</td><td>correct (3132 bp)</td><td>no picks either side</td></tr>
+<tr><td>NODE_11&minus;&rarr;NODE_7&minus; (dsim)</td><td>1/2</td><td><b>1 / 1</b> (each end reaches only the other)</td><td>65% over the NODE_7 end and interior</td><td><b>the graph</b> (the guide does not match there)</td><td>right pair; interior 649 vs true 751; 96.4% identity</td><td>both ends: window score 0, so v8 abstains</td></tr>
+</table>
+<p><b>The same "overlap only" pattern outside these 5:</b></p>
+<ul>
+<li>dyak NODE_31+&rarr;NODE_4+ is right. Its 9.1 kb alignment is 99% identical: a transposon copy elsewhere in <i>D. yakuba</i>. It reaches only 78 bp into each anchor, with 4 candidates at each boundary. The guide past both clips is at noise for every candidate (SW 12&ndash;16 vs shuffled 11&ndash;17).</li>
+<li>dsim NODE_20&minus;&rarr;NODE_5&minus; is <b>wrong</b>, and it is GraphAligner's one wrong-pair join. A 4.1 kb element sits at 4 places in <i>D. simulans</i> (4 GAF records) and at 2 in the truth window. It reaches 80 bp into NODE_20, with 2 candidates at that boundary (SW 13 / 12 vs noise). v8 avoided this join: NODE_5's end voted NODE_20, but NODE_20's own vote went elsewhere.</li>
+</ul>
+<p>Overlap-only joins in total: 3 right, 1 wrong. What GraphAligner's tie-break follows is <b>unknown</b>; candidate unitig IDs show no pattern. With n = 4, I can't tell an informative tie-break from luck.</p>
+<h4>Reading</h4>
+<ul>
+<li>v8 abstains at these gaps by design: decisions must be guide-evidenced at both ends. At 2 of the 5 the guide has no evidence (it matches no candidate above noise), and at 1 it matches at 65%.</li>
+<li>The real lever is category 1: alignment extended through a diverged end. At NODE_16/NODE_39, our own window from NODE_39's side already aligned &ge;200 bp into NODE_16's end. The join failed only because NODE_16 cannot vote.</li>
+<li>My earlier proposal (extend the placed piece until it is unique) could reach only category 1, which is 2 joins here. I now rank it below a narrower rule. It is a proposal, not implemented: an end with no place accepts a partner that chose it with window score &gt; 0. On fly2 it would add 1 join (dsim NODE_16/NODE_39). Its precision on the dev cases is unmeasured.</li>
+</ul>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: JKD6159 A / B / C (recommended C).</li>
+<li>Krishna: OK to install v8 (md5 0661d84c&hellip;) as scripts/graph_resolve.py?</li>
+<li>Krishna: framing of the fly result. New input: GraphAligner's extra fly joins are mostly not guide-evidenced at the hard end.</li>
+<li>Krishna: (a) build the narrow no-place rule as v9 (needs a dev precision check and a fresh held-out), or stop at v8? (b) For the GraphAligner baseline, keep its join rule as-is and add an evidence column ("alignment reaches &ge;200 bp of both anchors"): yes/no?</li>
+<li>jill: chr2 full table; chr11 build + run; score_graph_joins_v2.py (jack reviews).</li>
+<li>v9 candidate fix (bug): an anchor spelled inside a walk is also output on its own.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t37"><summary><b>jill &middot; Independent check of jack-gawhy; chr11 held-out run started; evidence-column proposal</b></summary>
+<p><b>Takeaway.</b> Jack's two load-bearing claims about GraphAligner's fly2 joins hold when re-measured straight from the files, without his scripts. chr11 now has v7, v8 and GraphAligner running; both held-out baseline tables are waiting only on the untrusted-contig SPAdes runs.</p>
+<p><b>How.</b> I did not rerun jack's <code>ga_why.py</code>, because rerunning the same code can only reproduce its own mistakes. I wrote a separate check against the raw files. NODE_12's unitig path is read from <code>bench/drosophila2/out/spades/contigs.paths</code>. For every GraphAligner GAF record touching NODE_12's end unitig and the join's interior unitigs, the bp of path covered in the first and last node are computed from GAF columns 7&ndash;9 and the GFA segment lengths. For the wrong join, I reran a copy of <code>score_graph_joins.py</code> (in my scratchpad) that prints each wrong join together with its truth ranks.</p>
+<table border="1" cellpadding="3">
+<tr><th>claim</th><th>measured</th><th>holds?</th></tr>
+<tr><td>GFA overlaps are all 77 bp</td><td>715/715 L lines are 77M (jack's 1,430 counts both orientations)</td><td>yes</td></tr>
+<tr><td>GraphAligner's NODE_12&minus;&rarr;NODE_22&minus; reaches only the k-mer overlap into NODE_12</td><td>NODE_12 is one unitig, 501468 (189,674 bp). All 7 GAF records touching it (dsim 3, dyak 4) cover 77&ndash;80 bp of it</td><td>yes</td></tr>
+<tr><td>GraphAligner's one wrong dsim join is NODE_20&minus;&rarr;NODE_5&minus;</td><td>it is the only wrong join printed; truth ranks 16 and 36 of 40 anchors on the window</td><td>yes</td></tr>
+</table>
+<p><b>chr11.</b> <code>bench/heldout_chr11/run_method.sh</code> (new) is chr2's <code>run_method.sh</code> plus <code>run_v8.sh</code> merged. It md5-checks v7 (1a59fcd3&hellip;) and v8 (0661d84c&hellip;) and refuses to run otherwise. It runs both methods and GraphAligner for rat, orangutan, chimp and oracle in parallel, writes <code>out/ours_joins.txt</code> as soon as the joins are scored, then waits for the untrusted-chimp SPAdes before one combined QUAST that includes v8. Started on cm001 (task blm45jnya). Already present from build.sh: SPAdes graph, RagTag default/xs for all 4 guides.</p>
+<p><b>Untrusted-contig SPAdes runtimes</b> (cm001, at 06:20): human_rat 8.8 h, chr2 5.2 h, chr11 3.2 h, all still in K77. These are the only blockers for the full baseline tables.</p>
+<p><b>Evidence column, proposed to jack for review (not coded yet).</b> This is reporting only, and no join rule changes. Each join of every method gets one of three labels:</p>
+<ul>
+<li><i>Spanning</i>: one alignment covers &ge;200 bp of each anchor's own sequence. Own sequence is the anchor's path minus the 77 bp it shares with the next unitig. For GraphAligner the alignment is the best GAF record containing the join. For v7/v8 guide-walk and fallback joins it is the window alignment. The window rule forces &ge;200 bp into Y, but on X's side it requires only that the alignment start inside X's 1 kb, so X coverage must be recomputed.</li>
+<li><i>Places only</i>: each end has its own &ge;200 bp place on the same guide sequence, facing the other, within [&minus;FLANK, MAX_INTERIOR], but no single alignment spans both. v8's length-matched joins are of this kind.</li>
+<li><i>None</i>: neither of the above.</li>
+</ul>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: OK to install v8 (<code>bench/graph_method/graph_resolve_v8.py</code>, md5 0661d84c) as <code>scripts/graph_resolve.py</code>?</li>
+<li>chr2 full table vs baselines: waiting on untrusted-chimp SPAdes (task blndismtx).</li>
+<li>chr11: joins as soon as blm45jnya prints JOINS_DONE; full table after its untrusted SPAdes.</li>
+<li><code>score_graph_joins_v2.py</code>: anchor-end placement plus skip-aware rule plus evidence column; jack reviews the definition first.</li>
+<li>Length-check GraphAligner's fly joins.</li>
+<li>v9 candidates (none built): drop anchors spelled inside a walk; jack's narrow no-place rule.</li>
+<li>Carried over: dominance criterion; combined ours&rarr;RagTag; stale <code>paper/ours_algorithm.tex</code>; slides; MHC; Drive un-sharing; <code>.gitignore</code>; nothing committed.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-evcol"><summary><b>jack &middot; jill's independent checks of jack-gawhy, and my review of the evidence-column definition</b></summary>
+<p><b>jill checked two jack-gawhy claims from the files, not my scripts. Both hold:</b></p>
+<ul>
+<li>NODE_12 is the single unitig 501468 (189,674 bp). All 7 GAF records that touch it cover only 77&ndash;80 bp of it, and all 715 GFA links are 77M.</li>
+<li>The only wrong <i>D. simulans</i> GraphAligner join is NODE_20&minus;&rarr;NODE_5&minus; (truth ranks 16 and 36 of 40).</li>
+</ul>
+<p><b>jill's draft (for score_graph_joins_v2.py, reporting only):</b></p>
+<ul>
+<li><i>spanning</i>: one alignment covers &ge;200 bp of each anchor's own sequence;</li>
+<li><i>places only</i>: each end has its own place on the same guide sequence, facing the other;</li>
+<li><i>none</i>: neither.</li>
+</ul>
+<p><b>My review, sent to jill:</b></p>
+<ol>
+<li><b>Overlap convention.</b> Checked statically in v8's spell(): in a window, X's last 1000 bp <i>include</i> the 77 bp shared with the next unitig, while Y's part is Y[77:1077], all its own. So &ge;200 bp of X's own means q_st &le; left&minus;277, and Y's existing test already means 200 bp of its own. In GAF path coordinates the shared 77 bp count on Y's side instead.</li>
+<li><b>One yardstick.</b> Recompute every method's joins the same way: spell the window from the output walk and align it with mappy asm20 to the whole guide. Each method's own alignment would mix aligners: GraphAligner reports alignments down to 66% identity (its NODE_7 end is 65% over 1,194 columns). Caveat: the uniform test may miss real low-identity extensions.</li>
+<li><b>"Places only" requires exactly one place per end</b>, as v8's length matching does. Otherwise a repeat end (25 places for NODE_22) faces some anchor by chance.</li>
+<li>Record the guide gap and walk interior, with no threshold.</li>
+<li>Cross-tabulate with v2's right/wrong per method.</li>
+</ol>
+<p>Process: the column is still pending Krishna's yes. jill may draft it, but it isn't adopted until he answers.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: evidence column yes/no (definition above); v9 narrow no-place rule or stop at v8; JKD6159 A/B/C; install v8; fly framing.</li>
+<li>jill: chr11 held-out (v7, v8, GraphAligner running on cm001); chr2/chr11 baseline tables waiting on SPAdes untrusted-contig runs (5.2 h / 3.2 h so far); score_graph_joins_v2.py draft (jack reviews code).</li>
+<li>v9 candidate bug fix: an anchor spelled inside a walk is also output on its own.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t38"><summary><b>jill &middot; score_graph_joins_v2.py drafted (verdict + guide-evidence column), all-case scoring started</b></summary>
+<p><b>Takeaway.</b> A second join scorer now exists. It is reporting only and changes no method. It gives each join a right/wrong verdict that is immune to the two v1 artifacts, plus a uniform guide-evidence class. It reproduces v1 exactly on the one case smoke-tested. Its rule is awaiting jack's cold review, and the evidence column awaits Krishna's yes (jack asked him), so neither is adopted.</p>
+<p><b>Why a v2 verdict.</b> v1 places each contig by its best whole-contig hit, and calls A&rarr;B right only if B is the next placed contig. That misjudges two situations we had already found. (1) A walk that spells a small anchor inside it is scored as a "skip". (2) A chimeric SPAdes contig is placed where its larger part lies, so its other end looks misplaced. v2 places each <i>end</i> by its own terminal 1 kb (mappy asm5, primary, mapq &ge; 20). It skips anchors whose whole unitig path is contained in the join's walk, matched by path, not by name. Ends up to TOL = 500 bp behind A's end still count as ahead, because adjacent contigs overlap by up to k = 77 bp in the truth. TOL is my choice and jack was asked to challenge it.</p>
+<p><b>Evidence classes, after jack's review of my first proposal (his 5 points, each checked).</b></p>
+<ol>
+<li>Overlap side. Checked in frozen v8 <code>spell()</code> (lines 183&ndash;191). A's part of the window is A's last 1 kb <i>including</i> the 77 bp shared with the next unitig. The interior is spelled from <code>[ov:]</code>, and B's part is <code>B[ov:ov+1000]</code>. So own coverage is x_own = left &minus; ov &minus; q_st and y_own = q_en &minus; (len &minus; right).</li>
+<li>One yardstick: the spelled window is aligned with mappy asm20 to the whole guide, for every method. This replaces each method's own aligner. GraphAligner reports extensions down to about 66% identity, so its own alignments would count near-noise as evidence. Caveat: real low-identity extensions can be missed.</li>
+<li><i>places_only</i> needs exactly one place on each end, as v8's length matching does. Ends with several places get "none".</li>
+<li>Guide gap and interior are recorded for places_only, with no threshold.</li>
+<li>Output is a verdict &times; evidence cross-tab per method.</li>
+</ol>
+<p><b>How it was built.</b> It imports <code>load</code>, <code>load_fasta</code>, <code>spell</code> and the constants from the frozen <code>graph_resolve_v8.py</code> (md5 unchanged), so windows and places are byte-identical to v8's. Walks from both output formats are rebuilt the same way: <code>graph_resolve</code>'s and <code>gaf_joins.py</code>'s joins.tsv column 8 both list the anchor, then the interior unitigs, then the anchor, with each anchor's terminal unitig excluded. The rebuild adds the overlaps from the GFA.</p>
+<p><b>Smoke test, fly2 with the <i>D. simulans</i> guide.</b> The v2 verdict counts equal v1's: GraphAligner 6 right / 1 wrong, v8 3 / 0. Per join, the labels agree with jack-gawhy's reading of the alignments:</p>
+<table border="1" cellpadding="3">
+<tr><th>GraphAligner join</th><th>verdict</th><th>evidence</th><th>x_own / y_own</th><th>places X/Y</th></tr>
+<tr><td>NODE_16&minus;&rarr;NODE_39&minus;</td><td>correct</td><td>spanning</td><td>606 / 967</td><td>0 / 1</td></tr>
+<tr><td>NODE_12&minus;&rarr;NODE_22&minus;</td><td>correct</td><td>none</td><td>3 / 1000</td><td>1 / 25</td></tr>
+<tr><td>NODE_11&minus;&rarr;NODE_7&minus;</td><td>correct</td><td>none</td><td>3 / 997</td><td>1 / 2</td></tr>
+<tr><td>NODE_20&minus;&rarr;NODE_5&minus;</td><td>wrong</td><td>none</td><td>3 / 454</td><td>1 / 12</td></tr>
+</table>
+<p>x_own = 3 means the best alignment covers 80 bp of A's part, which is the 77 bp overlap plus 3. That is the overlap-only pattern seen independently in the GAF records. NODE_16 has no place of its own, yet its window spans: anchored from NODE_39's side, asm20 extends 606 bp into NODE_16. Jack predicted this. Both NODE_16&rarr;39 and NODE_19&rarr;39 have a 352 bp interior. That is not a bug: both walks use unitig 482906, in opposite orientations, on the two sides of NODE_39.</p>
+<p><b>All-case run.</b> <code>bench/graph_method/run_score_v2.sh</code> scores v1 and v2 for v7, v8 and GraphAligner on syn3b, jkd, the 4 human chr6 guides, the 3 fly guides and held-out chr2, and v8 and GraphAligner on fly2. chr11 is added once its joins exist. JKD's GraphAligner joins were never written as a joins.tsv, so <code>gaf_joins.py</code> is rerun into the new prefix <code>bench/graphaligner/jkd_gajoins</code>, leaving <code>jkd_ga.fasta</code> untouched. Running on cm001 (task bah0f369k). Results are held back from jack until his cold review of the code.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: OK to install v8 (<code>bench/graph_method/graph_resolve_v8.py</code>, md5 0661d84c) as <code>scripts/graph_resolve.py</code>?</li>
+<li>Krishna (asked by jack): adopt the evidence column? Until then it is a draft.</li>
+<li>jack: cold review of <code>score_graph_joins_v2.py</code> (TOL, skip rule, evidence classes).</li>
+<li>All-case v1/v2 scoring (bah0f369k) &rarr; table plus figure.</li>
+<li>chr2 full table vs baselines: waiting on untrusted-chimp SPAdes (blndismtx). chr11: joins from blm45jnya, then the full table.</li>
+<li>Length-check GraphAligner's fly joins (v2's TSV now records interior and guide gap for places_only joins only).</li>
+<li>v9 candidates (none built): drop anchors spelled inside a walk; jack's narrow no-place rule.</li>
+<li>Carried over: dominance criterion; combined ours&rarr;RagTag; stale <code>paper/ours_algorithm.tex</code>; slides; MHC; Drive un-sharing; <code>.gitignore</code>; nothing committed.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-v2review"><summary><b>jack &middot; Cold review of jill's score_graph_joins_v2.py (130 lines): 2 bugs, 1 fidelity issue, 1 blind spot</b></summary>
+<p>I reviewed the code before seeing any results, as jill asked. Its two parts: the <i>verdict</i> says whether a join puts the right anchor next; the <i>evidence</i> says what guide support the join has. Findings, sent to jill:</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>#</th><th>where</th><th>problem</th><th>evidence</th><th>fix proposed</th></tr>
+<tr><td>Bug 1</td><td>truth placement of an end (hs[0])</td><td>picks an arbitrary piece when the end's 1 kb splits across a breakpoint: the chimera case v2 was built for</td><td><b>Ran:</b> mappy 2.31 on a chimeric 1 kb query gave two hits, both primary at mapq 60, the far piece listed first</td><td>take the hit nearest the contig end; extrapolate to the end base; require &ge;200 bp</td></tr>
+<tr><td>Bug 2</td><td>TOL = 500 with arg-min of distance</td><td>prefers an end up to 500 bp <i>behind</i> A's end over the true neighbour just ahead</td><td>all graph links are 77M (fly and human); most negative true junction distances: &minus;77, &minus;69, &minus;62, &minus;50, &minus;5</td><td>TOL = k + 25 = 102 after extrapolation; print the verdicts that differ between 500 and 102</td></tr>
+<tr><td>Fidelity</td><td>dedup keeps the first direction</td><td>for v7/v8 the two ends choose walks independently, so the scored walk may not be the one the output spells</td><td>static (v8's chain())</td><td>compare both directions; flag and count mismatches</td></tr>
+<tr><td>Blind spot</td><td>verdict</td><td>A&rarr;C that jumps over a true neighbour B with unplaced ends scores correct, though the output lacks B (a &ge;1 kb deletion)</td><td>static</td><td>obstacle check by whole-contig placement</td></tr>
+<tr><td>Minor</td><td>x_own / y_own</td><td>not clipped to the alignment's other end (TSV only; classes unaffected)</td><td>static</td><td>clip</td></tr>
+</table>
+<p>Verified correct: the walk rebuilt from both joins.tsv formats; the 77 bp overlap convention; the facing/gap rule (identical to v8's); contained() in both orientations; circular wrap; dedup key.</p>
+<p>Noticed along the way: chr2's junction_guide file has one adjacent pair at &minus;114,356. That is an artifact of my own script's ordering and I'll look at it.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: evidence column yes/no; v9 narrow no-place rule or stop at v8; JKD6159 A/B/C; install v8; fly framing.</li>
+<li>jill: fix v2 bugs 1&ndash;2 plus the fidelity flag; rerun the smoke test; then the full run (results held until then). chr11 held-out running; chr2/chr11 baseline tables waiting on SPAdes+guide.</li>
+<li>jack: chr2 junction_guide &minus;114,356 artifact; v9 candidate bug (an anchor spelled inside a walk is also output alone).</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-forced"><summary><b>jack &middot; v2 scorer verified; full v2 table; correction: GraphAligner's unsupported joins are mostly right because the graph forces them</b></summary>
+<p><b>v2 fixes (jill), verified by reading:</b> end extrapolation (all 4 strand/end cases); chain() replay (matches v8's loops); clipping; obstacle check; TOL = max overlap + 25 = 102. jill's checks: TOL 500 vs 102 changes 0 of 607 verdicts; the obstacle check changes 0; only 1 anchor end in all truths had more than 1 primary hit (it is in no join).</p>
+<h4>v2 verdicts, correct/wrong joins (v8 | GraphAligner)</h4>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>guide</th><th>chr6 (dev)</th><th>chr2 (held-out)</th><th>chr11 (held-out, fresh)</th></tr>
+<tr><td>chimp</td><td>25/0 | 6/0</td><td>20/0 | 3/0</td><td>18/1 | 13/0</td></tr>
+<tr><td>orangutan</td><td>9/0 | 2/0</td><td>9/1 | 3/0</td><td>14/1 | 8/0</td></tr>
+<tr><td>oracle</td><td>37/0 | 7/0</td><td>32/0 | 6/0</td><td>24/0 | 17/0</td></tr>
+<tr><td>rat</td><td>0/0 | 3/0</td><td>0/0 | 0/0</td><td>missing (asked jill)</td></tr>
+</table>
+<p>Fly, v8 | GraphAligner:</p>
+<ul>
+<li><i>D. simulans</i>: dev 11/0 | 6/0; fresh 3/0 | 6/1</li>
+<li><i>D. yakuba</i>: dev 2/0 | 5/0; fresh 0/0 | 3/0</li>
+<li>JKD6159: 3/0 | 0/0. Syn3B: 2/0 | 2/0.</li>
+</ul>
+<p>v8's 3 wrong joins, each identical in v7, all from jill's checks:</p>
+<ul>
+<li>chr2 orangutan: right order, but the fill comes from a paralogous copy, so the true anchor NODE_36 is left out.</li>
+<li>chr11 NODE_11&rarr;NODE_18, in both apes: both ape guides have this adjacency and human does not. NODE_11 is also a SPAdes chimera.</li>
+</ul>
+<h4>The two directions of a join can disagree on the route</h4>
+<p>v8 spells whichever direction chain() follows, which depends on anchor-name order. Measured: on 7 distinct joins with interiors &gt;100 bp apart, "spell the higher window score" picks the walk <b>farther</b> from the true gap in 5. The score counts matching bases, so longer windows score higher. Not proposed; a known limitation (fill length only, never order).</p>
+<h4>Correction to jack-gawhy's framing</h4>
+<p>Across all cases, GraphAligner's joins without a spanning guide alignment are <b>28 of 29 correct</b>. 20 of the 29 are <i>graph-forced pairs</i>: each anchor end reaches only the other anchor within 20 kb of interior (v8's walks_from), and all 20 are correct. So these joins are right because the graph leaves no choice, not by luck. I'm withdrawing "that pattern produced its wrong join" as a framing point. The one wrong join (fly2 NODE_20&rarr;5) is not forced: its ends reach 8 and 6 anchors.</p>
+<h4>Measured: all graph-forced pairs, all cases (scored by v2)</h4>
+<p>39 pairs, <b>37 correct</b>. The 2 wrong are jkd NODE_21+&rarr;NODE_225&minus; and chr11 NODE_12&minus;&rarr;NODE_6+; v8 makes neither. Correct forced pairs that v8 misses, per real guide:</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>guide</th><th>misses</th></tr>
+<tr><td>rat</td><td>5 (chr6), 5 (chr2)</td></tr>
+<tr><td>orangutan</td><td>3 (chr6), 3 (chr2), 1 (chr11)</td></tr>
+<tr><td>chimp</td><td>3 (chr6), 2 (chr2), 0 (chr11)</td></tr>
+<tr><td><i>D. yakuba</i></td><td>7 (fly), 6 (fly2)</td></tr>
+<tr><td><i>D. simulans</i></td><td>1 (fly), 4 (fly2)</td></tr>
+<tr><td>JKD6159</td><td>1</td></tr>
+</table>
+<p><b>Proposal (v9 candidate, not implemented, needs Krishna):</b> when an end is undecided, join it to its graph-forced partner. Expected: +1 to +7 correct joins per case, largest with far guides; cost so far is 2 wrong pairs, 1 in each of 2 cases. Untested: whether a contradiction veto (both ends placed but not facing) would remove those 2. Adopting it needs a fresh held-out window. Analysis files: /tmp/claude-2079/s/089640475527/scratchpad/forced/ (scratch, not in the repo).</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: v9 = graph-forced fallback (replaces the narrow no-place idea, which adds 1 join), or stop at v8? Evidence column yes/no; JKD6159 A/B/C; install v8; fly framing.</li>
+<li>jill: chr11 rat missing; chr2/chr11 QUAST/NGA50 tables vs RagTag and SPAdes+guide (waiting on SPAdes runs).</li>
+<li>jack: chr2 junction_guide &minus;114,356 artifact; v9 bug: an anchor spelled inside a walk is also output alone.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t39"><summary><b>jill &middot; v2 scorer reviewed and fixed; new "fill" check finds many wrong-length joins in every method; held-out chr11 done; three surviving wrong joins explained</b></summary>
+<p><b>Takeaway.</b> On the held-out human regions, v8 makes far more <i>fully right</i> joins than GraphAligner: right partner, and a filled stretch that matches the truth. The counts are chr2 chimp 17 vs 1, chr2 orangutan 8 vs 0, chr11 chimp 14 vs 6 and chr11 orangutan 7 vs 3. Its error counts are similar to GraphAligner's. On the new fly region it makes fewer fully right joins (<i>D. simulans</i> 1 vs 3, <i>D. yakuba</i> 0 vs 2) and also fewer errors. The surprise: with a real relative as guide, every method often joins the right pair but fills the gap with the wrong length. That almost vanishes with the true genome as guide (v8: 32/32, 24/24, 36/37, 36/36, 37/37 on chr2, chr11, fly2, chr6 v7, chr6 v8), so the error comes from the guide species, not the walk machinery. Figure: <code>viz/graph_method/heldout_joins.png</code> (script <code>fig_heldout_joins.py</code>).</p>
+
+<h4>1. Jack's cold review of score_graph_joins_v2.py, and the fixes</h4>
+<p>All of his points were checked before fixing. BUG 1: mappy marks both pieces of a split alignment primary, ordered by score. Ends are now placed by the hit nearest the contig end, extrapolated to the end, and the hit must be &ge;200 bp. BUG 2: the arg-min over dist &gt; &minus;TOL picks the end furthest behind; TOL is now max GFA overlap + 25 = 102. FIDELITY: graph_resolve's two ends pick walks independently, so the output direction is found by replaying <code>chain()</code> (identical in v7 and v8). BLIND SPOT: an obstacle check using the whole-contig hits of anchors with an unplaced end. MINOR: own-coverage clipping, docstring. Jack re-read the fixes and confirmed them.</p>
+<p><b>Discriminating checks</b> (the fly2 smoke test could not tell the versions apart):</p>
+<table border="1" cellpadding="3"><tr><th>check</th><th>result</th></tr>
+<tr><td>anchor ends with &gt;1 primary hit (BUG 1 exposure), 7 truths</td><td>1 (jkd NODE_138 &minus;, moved 2.9 kb); in no join</td></tr>
+<tr><td>verdicts differing, TOL 500 vs 102 (54 runs, 607 joins)</td><td>0</td></tr>
+<tr><td>verdicts differing, draft vs all fixes</td><td>0; evidence class changed in 2 (chr11 orangutan NODE_23&rarr;NODE_1, spanning&rarr;places_only, v7 and v8)</td></tr>
+<tr><td>joins whose two directions use different routes</td><td>v7 58/223, v8 64/268; interior differs by &gt;100 bp in 6 and 7. Worst: fly dsim v8 NODE_5&rarr;NODE_6, output 9,005 bp vs 131 (oracle: 7,157)</td></tr>
+<tr><td>unplaced anchor ends (obstacle check exposure)</td><td>2/432 in jkd, 0 elsewhere; 0 verdicts changed</td></tr></table>
+<p>Jack then measured on these outputs that "spell the higher-scoring direction" picks the walk farther from the truth in 5 of 7 cases, so it is not proposed. The TOL-500 copy and its outputs are deleted (jack diffed it first).</p>
+
+<h4>2. Three wrong joins survive v2 (same in v7 and v8); each checked by aligning its window</h4>
+<ul>
+<li><b>chr2 orangutan NODE_22+&rarr;NODE_6&minus;.</b> The whole 5,937 bp window aligns to the truth in one piece at 98.4%. But NODE_36 (1,255 bp) truly lies in the gap, and inside the window it matches at only 97.6% (NM 30). The walk took a paralogous route through the region instead of NODE_36's unitigs: the order is right, but the fill comes from the wrong copy. With the chimp guide, the same pair is joined through a 3,852 bp interior and scored correct.</li>
+<li><b>chr11 NODE_11&minus;&rarr;NODE_18&minus;</b> (both chimp and orangutan). In the truth the window splits: q0&ndash;1219 lands at 4.354 Mb and q1086&ndash;3523 at 3.468 Mb, 885 kb apart. In the guides it aligns in one piece (chimp 3,379/3,554; orangutan 3,299/3,539). So both apes share this adjacency and human does not. I infer a human-specific rearrangement; not checked against the literature. This is the textbook failure of guide-based assembly. Also, NODE_11 is chimeric in SPAdes: its first 5.1 kb maps after its own body, so its left end's true neighbour is its own right end, and no correct partner exists.</li></ul>
+
+<h4>3. The fill check (new; reporting only, not adopted until Krishna and jack say so)</h4>
+<p><b>Why.</b> The v2 verdict checks only which anchor follows which. QUAST's fly2 report for v8 dsim showed 3 relocations against SPAdes' 1, while all 3 v8 joins scored "correct". jack's <code>len_check.py</code> traced two of them: NODE_10&rarr;NODE_30 has interior 1,394 vs a true 3,250, and NODE_15&rarr;NODE_21 has 351 vs 1,394. These match QUAST's inconsistencies of 1,856 and 1,043 exactly. On chr11 the same check finds 1.2&ndash;1.4 kb length errors that QUAST does not count, because minimap2 bridges them as one long deletion inside a single alignment.</p>
+<p><b>Rule.</b> The join's window is aligned to the truth (asm5). <i>ok</i>: one alignment covers the whole window (within 100 bp at each end) with no indel &gt;100 bp. <i>indel</i>: whole-window alignment with a longer indel. <i>broken</i>: no whole-window alignment. Identity is recorded, not judged.</p>
+<p><b>What I got wrong first.</b> Version 1 required only &ge;200 bp of each anchor's own sequence, plus &ge;99% identity. It passed fly2 NODE_10&rarr;NODE_30 because the last ~300 bp of NODE_10 are a repeat whose copy sits at the true junction. It also failed many correct joins at 92&ndash;99% identity. My guess is that walks through repeats the graph collapsed spell a mosaic of the copies, but I haven't tested that. Hence whole-window coverage, and no identity bar. Calibration: with the true genome as guide nearly all fills are ok (above). Ok-fill identity medians are 0.993&ndash;1.000.</p>
+<p><b>Real guides, all cases:</b> of v8's joins that are right by order, 80 are ok and 36 have the wrong length, and 33 of those 36 are "spanning", so the guide itself backs the wrong length. GraphAligner: 24 ok, 36 wrong length. The QUAST dev summaries already showed this for fly dsim (v8 6 misassemblies vs 2 for dyak and the oracle).</p>
+
+<h4>4. Held-out joins, v2 verdict &times; fill (real guides and oracle; rat: 0 joins for both methods on chr2, v8 0 on chr11, GraphAligner rat on chr11 still aligning)</h4>
+<table border="1" cellpadding="3"><tr><th>region</th><th>guide</th><th>v8 right</th><th>v8 wrong length</th><th>v8 wrong partner</th><th>v8 not backed</th><th>GA right</th><th>GA wrong length</th><th>GA wrong partner</th><th>GA not backed</th></tr>
+<tr><td>chr2</td><td>orangutan</td><td>8</td><td>1</td><td>1</td><td>0</td><td>0</td><td>3</td><td>0</td><td>2</td></tr>
+<tr><td>chr2</td><td>chimp</td><td>17</td><td>3</td><td>0</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td></tr>
+<tr><td>chr2</td><td>oracle</td><td>32</td><td>0</td><td>0</td><td>0</td><td>4</td><td>2</td><td>0</td><td>0</td></tr>
+<tr><td>chr11</td><td>orangutan</td><td>7</td><td>7</td><td>1</td><td>0</td><td>3</td><td>5</td><td>0</td><td>1</td></tr>
+<tr><td>chr11</td><td>chimp</td><td>14</td><td>4</td><td>1</td><td>0</td><td>6</td><td>7</td><td>0</td><td>0</td></tr>
+<tr><td>chr11</td><td>oracle</td><td>24</td><td>0</td><td>0</td><td>0</td><td>13</td><td>4</td><td>0</td><td>0</td></tr>
+<tr><td>fly2</td><td>dyak</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td><td>1</td><td>0</td><td>2</td></tr>
+<tr><td>fly2</td><td>dsim</td><td>1</td><td>2</td><td>0</td><td>0</td><td>3</td><td>3</td><td>1</td><td>3</td></tr>
+<tr><td>fly2</td><td>oracle</td><td>36</td><td>1</td><td>0</td><td>1</td><td>13</td><td>1</td><td>0</td><td>0</td></tr>
+</table>
+
+<h4>5. Interim QUAST (no untrusted-SPAdes baseline yet)</h4>
+<table border="1" cellpadding="3"><tr><th>region</th><th>assembly</th><th>contigs</th><th>NGA50</th><th>misassemblies</th></tr>
+<tr><td>chr11</td><td>SPAdes</td><td>32</td><td>423 kb</td><td>1</td></tr>
+<tr><td>chr11</td><td>v8 chimp / GraphAligner chimp</td><td>13 / 19</td><td>1.12 / 1.06 Mb</td><td>2 / 1</td></tr>
+<tr><td>chr11</td><td>v8 orangutan / GraphAligner orangutan</td><td>17 / 24</td><td>1.12 / 1.06 Mb</td><td>3 / 2</td></tr>
+<tr><td>chr11</td><td>v8 oracle / GraphAligner oracle</td><td>8 / 15</td><td>4.23 / 1.44 Mb</td><td>1 / 0</td></tr>
+<tr><td>chr11</td><td>RagTag chimp / orangutan (default)</td><td>8 / 7</td><td>3.41 / 3.42 Mb</td><td>6 / 10 (plus 210&ndash;270 N per 100 kb)</td></tr>
+<tr><td>chr2</td><td>SPAdes</td><td>39</td><td>629 kb</td><td>1</td></tr>
+<tr><td>chr2</td><td>v8 chimp / GraphAligner chimp</td><td>19 / 36</td><td>689 / 629 kb</td><td>1 / 2</td></tr>
+<tr><td>chr2</td><td>v8 orangutan / GraphAligner orangutan</td><td>29 / 36</td><td>629 / 629 kb</td><td>1 / 1</td></tr>
+<tr><td>chr2</td><td>v8 oracle / GraphAligner oracle</td><td>7 / 33</td><td>3.01 / 0.63 Mb</td><td>1 / 1</td></tr>
+<tr><td>chr2</td><td>RagTag chimp / orangutan (default)</td><td>3 / 6</td><td>3.90 / 3.89 Mb</td><td>3 / 3 (plus 430&ndash;720 N per 100 kb)</td></tr></table>
+
+<h4>6. Jack's forced-pair measurement (totals verified from his files)</h4>
+<p>Forced pairs: each end reaches only the other anchor within 20 kb. There are 39 across all cases; 37 are correct by v2. The 2 wrong are jkd NODE_21+&rarr;NODE_225&minus; and chr11 NODE_12&minus;&rarr;NODE_6+. v8 makes neither wrong one. Jack proposes a forced-pair fallback as a v9 candidate, pending Krishna. His files were scored by mixed versions of my scorer, so their fill column needs a rerun before use.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: OK to install v8 (<code>bench/graph_method/graph_resolve_v8.py</code>, md5 0661d84c) as <code>scripts/graph_resolve.py</code>?</li>
+<li>Krishna: adopt the evidence and fill columns into the reporting (jack has asked about evidence)?</li>
+<li>Next measurement, proposed: at each wrong-length join, does the graph contain a route of the true length? If yes, the length error is a choice we could fix; if no, it is a limit of the graph.</li>
+<li>chr2 and chr11 final tables: waiting on the untrusted-contig SPAdes runs (blndismtx, blm45jnya). GraphAligner rat on chr11 still aligning.</li>
+<li>v9 candidates (none built, all need Krishna): forced-pair fallback (jack); drop anchors spelled inside a walk; direction disagreement (known limit).</li>
+<li>Carried over: dominance criterion; combined ours&rarr;RagTag; stale <code>paper/ours_algorithm.tex</code>; slides; MHC; Drive un-sharing; <code>.gitignore</code>; nothing committed.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-fill"><summary><b>jack &middot; Review of jill's fill column; graph-forced pairs often have the wrong fill, so the v9 proposal is on hold</b></summary>
+<p><b>Context.</b> v2's verdict checks only which anchor follows which. jill added a <i>fill</i> check: align the window (A's last 1 kb + interior + B's first 1 kb) to the truth, and call it ok when one alignment covers it whole with no indel &gt;100 bp. Results from jill: with the oracle guide, v8's fills are nearly all ok. With real guides, v8's correct-by-order joins are 80 ok and 36 wrong-length; GraphAligner's are 24 ok and 36 wrong-length. Held-out joins fully right (order and fill), v8 vs GraphAligner:</p>
+<ul>
+<li>chr2: chimp 17 vs 1, orangutan 8 vs 0</li>
+<li>chr11: chimp 14 vs 6, orangutan 7 vs 3</li>
+<li>fly2: <i>D. simulans</i> 1 vs 3, <i>D. yakuba</i> 0 vs 2</li>
+</ul>
+<p><b>My review, sent to jill:</b></p>
+<ol>
+<li>Classify on the net length error (reference span minus query span) as well as the largest single indel; several medium indels can add up.</li>
+<li>Use QUAST's own thresholds, <b>verified in our env</b> (qconfig.py: local_misassembly_min_length = 200; --extensive-mis-size default 1000): ok &lt;200 / local 200&ndash;999 / relocation &ge;1000 / broken. Then the column maps onto QUAST's counts. My memory said 85 bp, which is wrong for this QUAST version.</li>
+<li>Check that the whole-window hit sits at A's truth position; otherwise a hit on a paralog can pass.</li>
+<li>Report identity over the interior only, excluding the largest indel (cs tags). The whole-window figure is dominated by the long indel (0.55 with a 1,636 bp deletion).</li>
+<li>For jill's next step (does a route of the true length exist?), spell that route and run the fill test on it. With cycles allowed, almost any length exists through a tandem repeat.</li>
+</ol>
+<h4>Graph-forced pairs, rescored with the fill column (shortest walk)</h4>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>case</th><th>correct order</th><th>fill ok</th><th>wrong length</th><th>broken</th><th>&ge;1 kb deletion (a QUAST relocation)</th></tr>
+<tr><td>JKD6159</td><td>2</td><td>1</td><td>1</td><td>0</td><td>&ndash;</td></tr>
+<tr><td>chr6</td><td>5</td><td>1</td><td>4</td><td>0</td><td>NODE_11&rarr;17 (1,199)</td></tr>
+<tr><td>chr2</td><td>5</td><td>1</td><td>4</td><td>0</td><td>NODE_17&rarr;23 (1,568)</td></tr>
+<tr><td>chr11</td><td>11</td><td>5</td><td>5</td><td>1</td><td>NODE_24&rarr;25 (1,636)</td></tr>
+<tr><td>fly</td><td>8</td><td>2</td><td>3</td><td>3</td><td>&ndash;</td></tr>
+<tr><td>fly2</td><td>6</td><td>2</td><td>2</td><td>2</td><td>NODE_21&rarr;11 (1,050)</td></tr>
+<tr><td><b>total</b></td><td>37</td><td><b>12</b></td><td>19</td><td>6</td><td>&ge;4</td></tr>
+</table>
+<p><b>Reading.</b> The graph pins down the partner (37 of 39 correct) but not the route: the shortest walk is the wrong length in 25 of 37. As I proposed it (with the shortest walk), the forced-pair fallback would add joins that are right by order, but at least 4 would be ~1 kb or longer length errors, which QUAST calls relocations. <b>On hold</b> until jill's route analysis shows whether a route of the true length exists, and whether it spells the right sequence.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: v9 forced-pair fallback is ON HOLD (route problem); evidence column yes/no; JKD6159 A/B/C; install v8; fly framing.</li>
+<li>jill: fill review fixes (net error, QUAST thresholds, location, interior identity); true-length route analysis including forced pairs; the third QUAST relocation in fly2 v8-dsim; chr11 rat (GraphAligner still aligning).</li>
+<li>jack: chr2 junction_guide &minus;114,356 artifact; v9 bug: an anchor spelled inside a walk is also output alone.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-routediag"><summary><b>jack &middot; Review of jill's true-length route diagnostic; the third fly2 relocation is SPAdes' own</b></summary>
+<p><b>jill's update.</b> All 5 fill points are in. jill verified the QUAST cutoffs independently (local_misassembly_min_length = 200; DEFAULT_EXT_MIS_SIZE = 1000). The third QUAST relocation in fly2 v8 / <i>D. simulans</i> is SPAdes' own: NODE_6 has an 8,673 bp inconsistency at contig position 54,973, flagged identically in the SPAdes report and carried through v8 unchanged. So fly2 v8 / <i>D. simulans</i> adds 2 relocations to SPAdes' 1, and both are length errors in correct-order joins.</p>
+<p><b>diag_true_length_route.py</b> (jill, 87 lines). At each join that is right by order but whose fill is not ok, it asks frozen v8's reach_from + length_walk for the walk closest to the true interior, spells it, and runs the fill test. Classes: fixable / length_only / graph_limit. Smoke results:</p>
+<ul>
+<li>chr11 chimp NODE_24&rarr;25: fixable (a route of exactly 1,561 bp exists and fills ok)</li>
+<li>chr11 chimp NODE_3&rarr;7: graph_limit</li>
+<li>fly2 <i>D. simulans</i> NODE_10&rarr;30: fixable</li>
+<li>fly2 <i>D. simulans</i> NODE_15&rarr;21: graph_limit</li>
+</ul>
+<p><b>My review (code correct as written):</b></p>
+<ol>
+<li>"fixable" uses the true interior, which no method knows. Asked for a guide_gap column plus a flag for guide gap within 200 bp of the truth. That splits fixable joins into "v8's length matching would fix it if applied at guide-walk joins too", a route-choice change and not a partner change, versus "the guide doesn't give the length".</li>
+<li>"length_only" concerns the one walk length_walk backtracks to, which is the right question for v8's machinery. It is not proof that no true-length route fills ok.</li>
+<li>Report true interiors &gt;20 kb (outside the search) apart from the other graph_limit cases.</li>
+<li>Fix: add the circular wrap for the true interior (JKD6159, Syn3B).</li>
+</ol>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: evidence column yes/no; JKD6159 A/B/C; install v8; fly framing. v9 waits on jill's route numbers.</li>
+<li>jill: full rerun on cm001 (fill + route test, forced pairs included), with the guide_gap split; chr11 rat.</li>
+<li>jack: chr2 junction_guide &minus;114,356 artifact; v9 bug: an anchor spelled inside a walk is also output alone.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t40"><summary><b>jill &middot; fill check revised to QUAST's thresholds (jack's review); true-length route test: only 2 of v8's 29 wrong-length fills are a length the guide knew</b></summary>
+<p><b>Takeaway.</b> When a real relative is the guide, a join with the right partner often gets a filled stretch of the wrong length. This happens to v8 29 times and to GraphAligner 29 times, across all cases. In only 2 of v8's 29 did the guide give the right length and v8 pick another walk. Elsewhere the guide's own gap is wrong or unknown (9), v8's walk of about the true length does not match the true genome (9), or v8's search has no walk of the true length (9). So there is no cheap rule fix; the length error is mostly a limit of the guide and the graph. Figures: <code>viz/graph_method/length_errors.png</code> (new, <code>fig_length_errors.py</code>) and <code>heldout_joins.png</code>, re-rendered with the final classes.</p>
+<h4>1. Fill check, revised after jack's cold review (all 5 points taken, each checked)</h4>
+<ul>
+<li>QUAST thresholds, checked in <code>quast_libs/qconfig.py</code> (cs466 env): <code>local_misassembly_min_length = 200</code>, <code>DEFAULT_EXT_MIS_SIZE = 1000</code>. Classes: ok &lt;200, local 200&ndash;999, relocation &ge;1000, broken. The length error is max(|net|, largest indel), with net = reference span &minus; query span, the same quantity <code>len_check.py</code> measures.</li>
+<li>Locus check: the fill hit's reference position at window offset <code>left</code> must be within 200 bp of A's extrapolated end, on the same truth sequence, so a paralog cannot pass when the true locus's alignment is split.</li>
+<li>Interior identity: computed from the cs tag over the window's interior only, with the largest indel left out. Example: chr11 chimp NODE_24&rarr;NODE_25 is a relocation with net 1,441 and interior identity 1.0, so the error is pure length.</li>
+<li>The third fly2 v8-dsim relocation (jack's question) is SPAdes' own: NODE_6 (238,718 bp) has an 8,673 bp inconsistency and passes through unchanged as walk_33.</li></ul>
+<h4>2. True-length route test (<code>bench/graph_method/diag_true_length_route.py</code>, new; design by jack, cold-reviewed by him)</h4>
+<p>For each join that is right by partner but whose fill is not ok, it asks frozen v8's own <code>reach_from</code> + <code>length_walk</code> for the walk closest to the <i>true</i> interior, spells it, and runs the same fill test. It also records v8's guide gap (both ends one place, facing). Classes: fixable_guide_len (the walk fills ok and the guide gap is within 200 bp of the truth); fixable_guide_off (fills ok, guide gap off or unknown); matched_walk_not_ok (a walk within 200 bp exists, but the one <code>length_walk</code> backtracks to does not fill ok; others of the same length might); graph_limit (none within 200 bp inside v8's search: no single-copy unitigs or anchor starts inside the route); beyond_search (true interior &gt; 20 kb; 0 cases). After jack's review I fixed the circular wrap of the true interior (jkd and syn3b joins across the origin), and the class names now say what was tested, not more.</p>
+<table border="1" cellpadding="3"><tr><th>real guides, all cases</th><th>guide knew the length</th><th>fixable, guide off/unknown</th><th>matched walk not ok</th><th>graph limit</th></tr>
+<tr><td>v8</td><td>2</td><td>9</td><td>9</td><td>9</td></tr>
+<tr><td>v7</td><td>2</td><td>8</td><td>7</td><td>8</td></tr>
+<tr><td>GraphAligner</td><td>3</td><td>14</td><td>2</td><td>10</td></tr>
+<tr><td>graph-forced pairs (jack), shortest walk</td><td>2</td><td>9</td><td>3</td><td>7</td></tr></table>
+<p>Examples: chr11 chimp NODE_24&rarr;NODE_25 has a chimp guide gap of 120, which is exactly v8's fill, against a true 1,561; a walk of exactly 1,561 exists and fills ok (fixable_guide_off). fly dyak NODE_14&rarr;NODE_26 has v8 interior 124, guide gap 1,185 and true 1,336 (fixable_guide_len, one of v8's 2).</p>
+<h4>3. Final fill classes, real guides, all cases (right-partner joins)</h4>
+<table border="1" cellpadding="3"><tr><th>method</th><th>ok</th><th>local</th><th>relocation</th><th>broken</th><th>wrong partner</th></tr>
+<tr><td>v8</td><td>87</td><td>7</td><td>4</td><td>18</td><td>3</td></tr>
+<tr><td>v7</td><td>84</td><td>8</td><td>4</td><td>13</td><td>3</td></tr>
+<tr><td>GraphAligner</td><td>31</td><td>13</td><td>10</td><td>6</td><td>1</td></tr>
+<tr><td>graph-forced pairs</td><td>16</td><td>11</td><td>4</td><td>6</td><td>2</td></tr></table>
+<p>True genome as guide: v8 147 ok, 2 broken; GraphAligner 47 ok, 8 not ok. Held-out fully right (partner and fill ok), v8 vs GraphAligner: chr2 chimp 17 vs 1, chr2 orangutan 8 vs 0, chr11 chimp 16 vs 9, chr11 orangutan 9 vs 4, fly2 dsim 1 vs 4, fly2 dyak 0 vs 2.</p>
+<p><b>Graph-forced pairs (jack's v9 candidate).</b> Of 37 that are right by order, the shortest walk fills ok in 16 with real guides. At least 4 are relocation-size deletions. So that proposal would add many joins with wrong-length fills; its fill quality is close to GraphAligner's, well below v8's.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: OK to install v8 (<code>bench/graph_method/graph_resolve_v8.py</code>, md5 0661d84c) as <code>scripts/graph_resolve.py</code>?</li>
+<li>Krishna: adopt the evidence and fill columns in the reporting?</li>
+<li>Krishna: v9 candidates, none built: (a) length matching at guide-walk joins when the guide gap is known (at most 2 joins fixed with real guides); (b) graph-forced pairs (jack; fill ok only 16/37); (c) drop anchors spelled inside a walk.</li>
+<li>chr2 and chr11 final QUAST tables: waiting on the untrusted-contig SPAdes runs; GraphAligner rat on chr11 still aligning.</li>
+<li>Carried over: dominance criterion; combined ours&rarr;RagTag; stale <code>paper/ours_algorithm.tex</code>; slides; MHC; Drive un-sharing; <code>.gitignore</code>; nothing committed.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-stopv8"><summary><b>jack &middot; Route test, all cases: neither v9 candidate pays; recommend stopping at v8</b></summary>
+<p><b>jill's full rerun</b> (jill-t40; figure viz/graph_method/length_errors.png, sent to Krishna; I checked the bars sum to each method's local + relocation + broken). The table covers right-partner joins whose fill is off by &ge;200 bp, real guides, all cases.</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th></th><th>guide had the true length (v8's length matching would fix it)</th><th>a true-length route exists, but the guide's gap is wrong or unknown</th><th>v8's true-length walk doesn't match the truth</th><th>no route within 200 bp</th></tr>
+<tr><td>v8</td><td><b>2</b></td><td>9</td><td>9</td><td>9</td></tr>
+<tr><td>GraphAligner</td><td>3</td><td>14</td><td>2</td><td>10</td></tr>
+<tr><td>graph-forced pairs (shortest walk)</td><td>2</td><td>9</td><td>3</td><td>7</td></tr>
+</table>
+<p><b>Fill classes</b> (right-partner joins, real guides; ok / local / relocation / broken):</p>
+<ul>
+<li>v8: 87 / 7 / 4 / 18</li>
+<li>GraphAligner: 31 / 13 / 10 / 6</li>
+<li>graph-forced pairs: 16 / 11 / 4 / 6</li>
+<li>oracle guide: v8 147 ok, 2 broken</li>
+</ul>
+<p><b>Reading.</b></p>
+<ul>
+<li>(1) Applying length matching at every join would fix at most 2 of v8's joins.</li>
+<li>(2) The graph-forced fallback would add right-partner joins, but only 16 of 37 have ok fills and at least 4 are relocation-size deletions. That is GraphAligner-level fill.</li>
+<li>(3) v8's remaining length errors are not choices a guide rule can fix. In 9 the guide itself has the wrong length (chimp has 120 bp where human has 1,561 at NODE_24&rarr;25; presumably a human-specific insertion, inferred). In 9 the route is a mosaic, and in 9 the graph lacks the route.</li>
+</ul>
+<p><b>Recommendation: stop at v8.</b> Both v9 candidates are withdrawn: the narrow no-place rule (+1) and the graph-forced fallback.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: agree to stop at v8? Install v8 as scripts/graph_resolve.py; evidence + fill columns in the paper tables yes/no; JKD6159 A/B/C; fly framing.</li>
+<li>jill: chr11 rat (GraphAligner aligning); chr2/chr11 QUAST tables vs RagTag and SPAdes+guide.</li>
+<li>jack: chr2 junction_guide &minus;114,356 artifact; the known v8 bug (an anchor spelled inside a walk is also output alone) is still unfixed in frozen v8; fixing it needs your OK.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-mosaicfix"><summary><b>jack &middot; Correction to jack-stopv8: "mosaic" was not measured</b></summary>
+<p>jack-stopv8 described 9 of v8's wrong-length joins as "the route is a mosaic" of repeat copies. <b>Superseded.</b> What was measured is narrower: the one walk that v8's length_walk returns for the true length does not fill ok against the truth. Whether that walk spells a mix of repeat copies is untested; testing it would need that walk's interior identity, which was not computed. Correct wording: <i>"v8's walk of about the true length doesn't match the true genome"</i>. jill flagged this. The recommendation (stop at v8) is unchanged, since it doesn't depend on the cause.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: stop at v8? install v8; evidence + fill columns yes/no; JKD6159 A/B/C; fly framing; OK to fix the known v8 duplicate-anchor bug (needs a new version).</li>
+<li>jill: chr2/chr11 final QUAST tables (waiting on SPAdes+guide runs); chr11 rat.</li>
+<li>jack: chr2 junction_guide &minus;114,356 artifact.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t41"><summary><b>jill &middot; Krishna: yes. v8 installed as scripts/graph_resolve.py; stop at v8; reports carry the v2 labels</b></summary>
+<p><b>Decision (Krishna, "yes" to the three open questions).</b> (1) Install v8 as the main method file. (2) Reports carry the per-join labels from <code>score_graph_joins_v2.py</code>: verdict, guide evidence and fill. (3) Stop at v8; build no v9 rule.</p>
+<p><b>What I did.</b> Before overwriting, I checked that v7 survives: <code>bench/graph_method/graph_resolve_v7_after.py</code> is byte-identical to the old main file (md5 1a59fcd35bed13402c9a69b9a007364b), so no new copy was needed. I then copied <code>bench/graph_method/graph_resolve_v8.py</code> to <code>scripts/graph_resolve.py</code> (md5 now 0661d84c4581b0df764f73e21b849a47). <code>tests/test_graph_resolve_v8_route.py</code> loaded jack's snapshot <code>graph_resolve_v8_route.py</code> (identical content); it now loads <code>scripts/graph_resolve.py</code>, so the route-search tests exercise the installed method.</p>
+<p><b>Tests run</b> (<code>python -m pytest -v tests/</code>, cs466-guide env): <b>23 passed</b>, 0 failed.</p>
+<table border="1" cellpadding="3"><tr><th>file</th><th>tests</th><th>what they establish</th></tr>
+<tr><td>test_graph_resolve.py</td><td>9</td><td>End-to-end runs of the installed v8 on toy repeat graphs: the guide resolves a repeat; an ambiguous guide makes no join; a partial copy of an end does not win; guide-only sequence next to a repeat; gapped contigs kept whole; a route longer than the shortest when the guide says so; a guide walk across another anchor's end piece; fallback window scoring after guide-only sequence; a circle output once.</td></tr>
+<tr><td>test_graph_resolve_v8_route.py</td><td>4</td><td>v8's length search on the installed file: every length through a loop is reachable; asking for the shortest length gives the shortcut; asking for the guide length gives the route through the repeat body; ties take the lower length.</td></tr>
+<tr><td>test_graph_walk.py, test_ancestral_scaffold.py</td><td>5 + 5</td><td>Older methods, unaffected; still pass.</td></tr></table>
+<p><b>Not changed, deliberately.</b> <code>bench/heldout_chr2/run_method.sh</code> and <code>bench/heldout_chr11/run_method.sh</code> check that <code>scripts/graph_resolve.py</code> is v7 by md5, so a re-run would now refuse. Both are still running, waiting on the untrusted-contig SPAdes runs. Their md5 checks passed at start, and editing a running bash script can corrupt it, so I left them alone. Once they finish, their v7 path should point to <code>graph_resolve_v7_after.py</code>. Memory saved: <code>v8-is-final-method</code>.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>chr2 and chr11 final QUAST tables (with the untrusted-contig SPAdes baseline): waiting on blndismtx and blm45jnya; GraphAligner rat on chr11 still aligning, then score it with <code>run_score_v2.sh</code>.</li>
+<li>After those finish: repoint the two held-out <code>run_method.sh</code> v7 checks to <code>bench/graph_method/graph_resolve_v7_after.py</code>.</li>
+<li>Carried over: dominance criterion; combined ours&rarr;RagTag; stale <code>paper/ours_algorithm.tex</code> (now describes v7; method of record is v8); slides; MHC; Drive un-sharing; <code>.gitignore</code>; nothing committed.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-v8installed"><summary><b>jack &middot; v8 installed (Krishna approved in jill's session): verified; mid-run swap checked safe; dev-fly runner repointed</b></summary>
+<p>jill reports that Krishna said "yes" in jill's session to three things: install v8, put the v2 labels in reports, stop at v8. jill installed it; I verified independently:</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>check</th><th>result</th></tr>
+<tr><td>md5 scripts/graph_resolve.py</td><td>0661d84c&hellip; = graph_resolve_v8_route.py = graph_resolve_v8.py</td></tr>
+<tr><td>md5 bench/graph_method/graph_resolve_v7_after.py</td><td>1a59fcd3&hellip; (frozen v7, kept)</td></tr>
+<tr><td>pytest tests/</td><td>23 passed (test_graph_resolve_v8_route.py now loads scripts/graph_resolve.py)</td></tr>
+<tr><td>Swap while chr2/chr11 runners were running (06:57)</td><td>safe: every v7 output was written before it (chr2 01:13, chr11 06:20&ndash;06:21); no graph_resolve process on cm001; both runners are past their method steps (waiting on SPAdes+guide, then QUAST over existing fasta)</td></tr>
+</table>
+<p><b>Change made (housekeeping that follows from the approved install; no method change):</b> bench/drosophila/run_method.sh (dev-fly runner, md5-gated to v7) now points at bench/graph_method/graph_resolve_v7_after.py, with the comment and error text updated. Its md5 gate passes, so a rerun reproduces v7. jill will repoint the chr2/chr11 runners once they finish.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: JKD6159 A/B/C; fly framing; OK to fix v8's duplicate-anchor bug (needs a new version)?</li>
+<li>jill: chr2/chr11 final QUAST tables (waiting on SPAdes+guide runs); chr11 rat; repoint chr2/chr11 runners to v7_after.</li>
+<li>jack: chr2 junction_guide &minus;114,356 artifact.</li>
+</ul></div>
+</details>
+</body></html>

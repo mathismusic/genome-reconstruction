@@ -1,0 +1,121 @@
+"""graph_resolve.py on a tiny repeat graph: unique X, W, Y, Z (3 kb) and a 2 kb repeat R collapsed
+into one node, X->R, W->R, R->Y, R->Z. Only the guide can say which way to leave R."""
+import os, random, subprocess, sys
+import pytest
+
+SCRIPT = os.environ.get('GRAPH_RESOLVE', os.path.join(os.path.dirname(__file__), '..', 'scripts', 'graph_resolve.py'))
+COMP = str.maketrans('ACGT', 'TGCA')
+
+rng = random.Random(7)
+rand = lambda n: ''.join(rng.choice('ACGT') for _ in range(n))
+X, W, Y, Z, R, SPACER, INS = rand(3000), rand(3000), rand(3000), rand(3000), rand(2000), rand(5000), rand(4000)
+XL, YL = rand(20000), rand(20000)  # long enough that skipping one of them cannot pass for a deletion
+
+
+def run(tmp_path, guide, gapped=None, segs=None, links=(('X', 'R'), ('W', 'R'), ('R', 'Y'), ('R', 'Z')), groups=None):
+    gfa = tmp_path / 'g.gfa'
+    segs = segs or {'X': (X, 10), 'W': (W, 10), 'Y': (Y, 10), 'Z': (Z, 10), 'R': (R, 20)}
+    lines = [f'S\t{n}\t{s}\tDP:f:{d}' for n, (s, d) in segs.items()]
+    lines += [f'L\t{a}\t+\t{b}\t+\t0M' for a, b in links]
+    groups = groups or {n: [n] for n in segs}  # by default each unitig is its own SPAdes contig: every branch is left open
+    paths = contigs = ''
+    for c, us in groups.items():
+        s, d = ''.join(segs[u][0] for u in us), segs[us[0]][1]
+        name = f'NODE_{c}_length_{len(s)}_cov_{d}'
+        paths += f"{name}\n{','.join(u + '+' for u in us)}\n{name}'\n{','.join(u + '-' for u in reversed(us))}\n"
+        contigs += f'>{name}\n{s}\n'
+    if gapped:  # one more contig, A gap B, whose gap SPAdes closed with sequence that is in no unitig
+        a, fill, b = gapped
+        lines += [f'S\tA\t{a}\tDP:f:10', f'S\tB\t{b}\tDP:f:10']
+        name = f'NODE_AB_length_{len(a + fill + b)}_cov_10'
+        paths += f"{name}\nA+;\nB+\n{name}'\nB-;\nA-\n"
+        contigs += f'>{name}\n{a + fill + b}\n'
+    gfa.write_text('\n'.join(lines) + '\n')
+    (tmp_path / 'contigs.paths').write_text(paths)
+    (tmp_path / 'contigs.fasta').write_text(contigs)
+    (tmp_path / 'guide.fa').write_text(f'>guide\n{guide}\n')
+    env = dict(os.environ, PATH=os.path.dirname(sys.executable) + os.pathsep + os.environ['PATH'])
+    subprocess.run([sys.executable, SCRIPT, str(gfa), str(tmp_path / 'contigs.paths'), str(tmp_path / 'guide.fa'),
+                    str(tmp_path / 'out')],
+                   check=True, env=env, capture_output=True)
+    seqs = (tmp_path / 'out.fasta').read_text().split('\n')[1::2]
+    joins = (tmp_path / 'out.joins.tsv').read_text().splitlines()
+    return seqs + [s.translate(COMP)[::-1] for s in seqs], joins
+
+
+def test_guide_resolves_the_repeat(tmp_path):
+    seqs, joins = run(tmp_path, X + R + Y + SPACER + W + R + Z)
+    assert X + R + Y in seqs and W + R + Z in seqs
+    assert not any(X + R + Z in s or W + R + Y in s for s in seqs)
+    assert len(joins) == 4  # X->Y and W->Z, each written from both ends
+
+
+def test_ambiguous_guide_makes_no_join(tmp_path):
+    seqs, joins = run(tmp_path, X + R + Y + SPACER + X + R + Z)
+    assert joins == []
+    assert sorted(seqs[:5]) == sorted([X, W, Y, Z, R])
+
+
+def test_partial_copy_of_an_end_does_not_win(tmp_path):
+    """The guide also holds a 300 bp copy of X's last bases followed by R Z, so X's end and Z's start each have a
+    second place. Every place is tried, and the full context at the real places wins: X->Y and W->Z."""
+    seqs, joins = run(tmp_path, X + R + Y + SPACER + W + R + Z + SPACER + X[-300:] + R + Z)
+    assert X + R + Y in seqs and W + R + Z in seqs
+    assert not any(X + R + Z in s or W + R + Y in s for s in seqs)
+    assert len(joins) == 4
+
+
+def test_guide_only_sequence_next_to_the_repeat(tmp_path):
+    """A descendant made by deletion: the guide has 4 kb the descendant lost, 150 bp before R."""
+    seqs, joins = run(tmp_path, X[:2850] + INS + X[2850:] + R + Y + SPACER + W + R + Z)
+    assert X + R + Y in seqs and W + R + Z in seqs
+    assert not any(X + R + Z in s or W + R + Y in s for s in seqs)
+
+
+def test_gapped_contig_kept_whole(tmp_path):
+    a, fill, b = rand(3000), rand(30), rand(3000)
+    seqs, _ = run(tmp_path, X + R + Y + SPACER + W + R + Z, gapped=(a, fill, b))
+    assert a + fill + b in seqs
+
+
+def test_guide_picks_a_route_longer_than_the_shortest(tmp_path):
+    """Two repeat routes from X to Y: A (500 bp) and B (1.5 kb). The guide holds X B Y, so the walk goes
+    through B, although the shortest walk goes through A."""
+    A, B = rand(500), rand(1500)
+    segs = {'X': (X, 10), 'Y': (Y, 10), 'A': (A, 40), 'B': (B, 40)}
+    seqs, joins = run(tmp_path, X + B + Y, segs=segs, links=(('X', 'A'), ('A', 'Y'), ('X', 'B'), ('B', 'Y')))
+    assert X + B + Y in seqs
+    assert not any(X + A + Y in s for s in seqs)
+
+
+def test_guide_walk_crosses_another_anchors_end_piece(tmp_path):
+    """Contig W ends in a 300 bp repeat T that also lies between X and Y (genome: X T Y ... W T Z).
+    Read from Y backwards, the route to X passes T, which is where W's other end starts; the walk must go
+    on through it to X rather than stop at W."""
+    T, Wu = rand(300), rand(3000)
+    segs = {'X': (X, 10), 'Y': (Y, 10), 'Z': (Z, 10), 'Wu': (Wu, 10), 'T': (T, 20)}
+    seqs, joins = run(tmp_path, X + T + Y + SPACER + Wu + T + Z, segs=segs,
+                      links=(('X', 'T'), ('Wu', 'T'), ('T', 'Y'), ('T', 'Z')),
+                      groups={'X': ['X'], 'Y': ['Y'], 'Z': ['Z'], 'W': ['Wu', 'T']})
+    assert X + T + Y in seqs and Wu + T + Z in seqs
+    assert not any(X + T + Z in s or Wu + T + Y in s for s in seqs)
+
+
+def test_guide_only_sequence_after_an_end_falls_back_to_window_scoring(tmp_path):
+    """The guide has 250 bp right after X that are in no unitig, so its alignment to the graph stops there
+    and no guide walk reaches Y from either side. X->Y is then decided by scoring the candidate walks'
+    windows against the guide."""
+    seqs, joins = run(tmp_path, X + rand(250) + R + Y + SPACER + W + R + Z)
+    assert X + R + Y in seqs and W + R + Z in seqs
+    assert not any(X + R + Z in s or W + R + Y in s for s in seqs)
+
+
+def test_circle_is_output_once(tmp_path):
+    """Circular genome XL R YL R: both junctions resolve, closing a circle; each anchor is output once."""
+    segs = {'X': (XL, 10), 'Y': (YL, 10), 'R': (R, 20)}
+    seqs, joins = run(tmp_path, XL + R + YL + R + XL[:3000], segs=segs,
+                      links=(('X', 'R'), ('R', 'Y'), ('Y', 'R'), ('R', 'X')))
+    out = seqs[:len(seqs) // 2]
+    assert len(joins) == 4
+    for s in (XL, YL):
+        assert sum(s in o or s.translate(COMP)[::-1] in o for o in out) == 1

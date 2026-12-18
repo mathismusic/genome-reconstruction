@@ -1,0 +1,11 @@
+NODE_10- -> NODE_5+: decided by GG; walk interior   1278, true distance   2478, diff  +1200  <-- off by > 1 kb
+NODE_11+ -> NODE_17+: decided by FF; walk interior    125, true distance   2714, diff  +2589  <-- off by > 1 kb
+NODE_11- -> NODE_7-: decided by GG; walk interior    935, true distance    287, diff   -648
+NODE_12+ -> NODE_13-: decided by FF; walk interior    130, true distance   2233, diff  +2103  <-- off by > 1 kb
+NODE_13- -> NODE_9+: decided by GG; walk interior   5625, true distance  11765, diff  +6140  <-- off by > 1 kb
+NODE_14- -> NODE_26+: decided by GG; walk interior    427, true distance   1336, diff   +909
+NODE_15+ -> NODE_19+: decided by FF; walk interior    123, true distance   4992, diff  +4869  <-- off by > 1 kb
+NODE_18+ -> NODE_20+: decided by GG; walk interior    -77, true distance     62, diff   +139
+NODE_1- -> NODE_8-: decided by GF; walk interior    185, true distance    906, diff   +721
+NODE_2- -> NODE_6+: decided by FG; walk interior    -10, true distance      9, diff    +19
+NODE_5+ -> NODE_6-: decided by FF; walk interior    131, true distance  11139, diff +11008  <-- off by > 1 kb
