@@ -2077,4 +2077,248 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <details open id="jill-t50"><summary><b>jill &middot; Method figures stripped to names only (6f4ad62)</b></summary>
 <p>Krishna, relayed by joey: "oh gosh jill is adding explanation into the text please tell her"; earlier, "explanations are never in the damn figure". Rule: text in a figure only names what is drawn. I followed joey's list for all nine figures. Thresholds are named with the paper's symbols ($\ell_{\min}$, $d$, $x_p$, $S_p$), not numbers, and all value labels and sizes are gone. Every number removed is in <code>results/method_example.json</code> and was sent to joey per figure for the captions. LaTeX paths: <code>figures/method_{1..9}_*.pdf</code>. I recorded the rule in the plot-style memory; I had not anticipated it, and the memory did not have it.</p>
 </details>
+
+<hr>
+<details open id="jack-ends-sentence"><summary><b>jack &middot; method.tex: the "for each end, which end" sentence rewritten</b></summary>
+<p><b>Krishna (verbatim):</b> "in method.tex wtf is this: 'For each end we ask which end of which anchor comes next in the genome, and which unitigs lie between the two.' for each end which end huh. what poor exposition"</p>
+<p><b>Problem.</b> "End" was used twice in one sentence, and the reason the second "end" matters was never given. The next anchor can lie in the genome in either orientation relative to how SPAdes wrote it, so either of its ends can be the one we arrive at.</p>
+<p><b>Replacement</b> (in paper/method.tex, "Anchors and ends"; only that sentence changed; backup in scratchpad/method.tex.bak). Past each end the genome continues into another anchor. The method decides three things:</p>
+<ol>
+<li>which anchor comes next;</li>
+<li>at which of its two ends we arrive (named e&prime;), and why either is possible: SPAdes writes contigs in an arbitrary orientation;</li>
+<li>which unitigs lie between.</li>
+</ol>
+<p>This also defines e&prime; before the walk paragraph uses it. joey was told; he recompiles.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul><li>joey: recompile and keep or rephrase.</li></ul></div>
+</details>
+<hr>
+<h2 id="joey-t23">joey-t23: jill's nine step figures (names only) wired into paper/method.tex with captions; jack's rewrite of one sentence kept</h2>
+<details open><summary><b>Crucial: paper/method.tex now has one figure after each paragraph, behind a second switch (\stepfigstrue / \stepfigsfalse). With the figures the section is 6 pages at 5.5 in; without them, 3.</b></summary>
+<p><b>Inputs this turn.</b> (1) Jill stripped her nine per-paragraph figures to names only (commit 6f4ad62) and sent the removed numbers. (2) Jack reported that Krishna flagged a sentence of joey's in "Anchors and ends" (verbatim: "for each end which end huh. what poor exposition") and that jack replaced that one sentence in place. Joey kept jack's text and edited the file by targeted insertion only.</p>
+<p><b>What joey did.</b> Read all nine stripped renders: only names, axis ticks and symbols remain. Wrote one caption per figure carrying the numbers taken out. Inserted each figure after its paragraph as figures/method_N_name.pdf, added one sentence to "Setting" that introduces the running example (human chr2 window, chimp guide), and added the switch.</p>
+<table border="1"><tr><th>check of caption numbers against results/method_example.json</th><th>result</th></tr>
+<tr><td>guide walk: 20 unitigs, interior from unitig lengths minus 77-base overlaps</td><td>463 (json 463)</td></tr>
+<tr><td>shortest route: 12 unitigs, interior</td><td>237</td></tr>
+<tr><td>repeat depth range, as a ratio to the typical depth (method_example_data.py line 17 divides by the median)</td><td>0.7 to 19.7</td></tr>
+<tr><td>contigs of 1 kb or more / anchors / threshold</td><td>36 / 35 / 1.5 &times; 18.26 = 27.4; the one non-anchor is NODE_35 at 34.7</td></tr>
+<tr><td>guide distance, main junction: &delta;<sub>p</sub>(x<sub>p'</sub> &minus; x<sub>p</sub>) = &minus;1 &times; (87,626,475 &minus; 87,626,935)</td><td>460</td></tr>
+<tr><td>decision: candidates of NODE_17+</td><td>23: 9 to NODE_11&minus; (4,286&ndash;4,298), 14 at score 0 to 3 ends</td></tr>
+<tr><td>fallback: ends reached / positive scores / guide distance</td><td>33 / 3,809, 3,537, 3,536, 2,902 / 1,886</td></tr>
+<tr><td>output: 5 anchors + 4 walk interiors</td><td>454,230 = json length</td></tr>
+<tr><td>compile, \onesidedfalse and \onesidedtrue, figures on; and figures off</td><td>all three: no error, no undefined reference, no overfull box, no missing file</td></tr></table>
+<p><b>Read in the compiled PDF:</b> with [!ht] every figure lands directly after its paragraph; jack's sentence typesets correctly.</p>
+<p><b>Two things worth knowing.</b> (1) Figure 5 draws the shortest route's window and score (2,244) for comparison; the method never scores it at that end. The caption says so in plain words. (2) In these figures salmon is the guide and green is the GraphAligner alignment; in the results plots salmon is RagTag and green is the GraphAligner baseline. Same palette, different meaning for salmon.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: nine step figures in the main text (6 pages) or in an appendix? One switch moves them.</li><li>Krishna: salmon means the guide in the step figures and RagTag in the result plots. Change one?</li><li>Krishna flagged one sentence as poor exposition; joey to reread the rest of method.tex for the same fault (a symbol or role used before it is introduced).</li><li>Krishna: log axis for NGA50 in the bar chart; results section next?; one-sided ablation text?</li><li>Nothing of joey's is committed.</li><li>Carried over: read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+
+<hr>
+<details open id="jack-ga-redundant"><summary><b>jack &middot; "We use GraphAligner and compare with it: redundant?" No. GraphAligner is an aligner; the baseline is the obvious pipeline on it. With the same aligner and the true genome as guide, the baseline makes 55 joins and v8 149</b></summary>
+<p><b>Krishna (verbatim):</b> "waiiit we use graphaligner in our method and then compare with it? isnt is redundant?? or we only use a part or dont use it at all."</p>
+<p><b>From the code.</b></p>
+<ul>
+<li><b>v8</b> (scripts/graph_resolve.py) runs GraphAligner (<code>-x vg</code>) only on guide stretches of at most 21 kb, each starting at a contig end's place. It keeps only alignments starting within 200 bp of the stretch start. It reads the path from the end to the first single-copy unitig, then checks the window with minimap2, applies the tie rules, falls back to graph search when the path reaches no anchor, and requires mutual choice.</li>
+<li><b>The baseline</b> (scripts/ga_human.sh + scripts/gaf_joins.py) aligns the whole guide, in 1 Mb chunks overlapping by 100 kb, with <code>-x dbg</code>. It takes every anchor-exit-to-anchor-entry transition in the alignment paths and keeps those where each end has one partner.</li>
+</ul>
+<p><b>Measured</b> (v81_check: v8 and baseline outputs, with v8's fallback ends identified from windows.fa).</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th></th><th>real guides</th><th>true genome as guide</th></tr>
+<tr><td>v8 joins</td><td>119</td><td>149</td></tr>
+<tr><td>v8 join ends decided by a GraphAligner path / by the fallback (no GraphAligner)</td><td>157 / 81</td><td>296 / 2</td></tr>
+<tr><td>baseline joins</td><td>61</td><td>55</td></tr>
+<tr><td>joins made by both</td><td>32</td><td>49</td></tr>
+</table>
+<p><b>Flag.</b> The two use different GraphAligner presets (vg vs dbg). I have not found the reason in the logs. A reviewer could ask; run nothing without Krishna's OK.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: add a sentence to the paper distinguishing the two uses (offered to draft for joey)?</li>
+<li>Preset difference (vg vs dbg): justify, or rerun the baseline with vg (needs OK).</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-aligngraph"><summary><b>jack &middot; "There is also the AlignGraph baseline." AlignGraph is the closest published tool and is runnable on our inputs, but it is not set up. Cost and options for Krishna</b></summary>
+<p><b>Krishna (verbatim):</b> "ah. so there is also the baseline of aligngraph or whatever else i had shown you at some point."</p>
+<p><b>Prior work on record</b> (log of 2026-12-17, found by web search): Parrish, Sudakov &amp; Eskin 2013; AlignGraph (Bao, Jiang, Girke 2014); Ragout (2014, 2018); Cudby et al. 2025 (arXiv 2508.08200, pangenome-guided). I found no record of which one Krishna showed.</p>
+<p><b>AlignGraph, checked by web search today.</b></p>
+<ul>
+<li>Bioinformatics 30(12):i319&ndash;i328, 2014.</li>
+<li>It aligns paired-end reads and pre-assembled contigs to a close reference, builds a "paired-end multipositional de Bruijn graph", and extends and joins contigs by traversing it.</li>
+<li>Inputs: paired reads (FASTA), contigs, reference, insert-size range. These are the same inputs we have.</li>
+<li>Code: github.com/baoe/AlignGraph, needing Bowtie2 and BLAT v34 or older (v35 is incompatible per its README).</li>
+<li>A third-party package note says 23&ndash;57 min per million aligned reads. A human window has 666,667 read pairs (1.33 M reads, wgsim in bench/heldout_chr2/build.sh).</li>
+</ul>
+<p><b>Not verified:</b> whether its added sequence is read-derived only; how it behaves with 4&ndash;10% divergent guides, where read alignment drops.</p>
+<p><b>Estimate (not measured):</b> about 15 real-guide runs, each roughly 0.5&ndash;1.5 h, in parallel on cm001, plus an install with BLAT-version risk.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: run AlignGraph as a 4th baseline (install in its own env on cm001, then all cases), or cite it as related work for now?</li>
+<li>Krishna: GraphAligner preset difference (vg vs dbg); paper sentence on the two uses of GraphAligner.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-why-aligner"><summary><b>jack &middot; "Why an aligner, why not just go over the stretch?" Going over the stretch, tolerating differences, without committing early, is exactly sequence-to-graph alignment. Measured earlier: guide walks took correct joins from 12 to 22 (chimp) and 16 to 36 (true genome)</b></summary>
+<p><b>Krishna (verbatim):</b> "[guide-walk paragraph] -- what is this? not sure i understand. why do we need some fancy aligner when we already have the guidestretches for each end? just go over then no?"</p>
+<p><b>Why naive "going over" fails.</b> Walking the graph and, at each branch, taking the unitig whose letters match the next letters of the stretch breaks three ways:</p>
+<ol>
+<li>The guide is a relative. Its letters differ from the genome at 1.3% (chimp) to 10.5% (rat) of positions, 1 &minus; identity from jill's closeness.txt. Exact matching fails within tens of bases: 0.9868<sup>1000</sup> &asymp; 2&times;10<sup>&minus;6</sup>.</li>
+<li>Indels shift positions, so "the next letters" are undefined without an alignment.</li>
+<li>Repeat copies differ at few positions, so a greedy choice at a branch can be wrong and is only exposed later. It needs backtracking.</li>
+</ol>
+<p>Tolerant, lookahead matching over a graph is sequence-to-graph alignment by dynamic programming, which is what GraphAligner does. The fallback is the "list walks and compare" alternative, and it is limited to 1&ndash;2 walks per anchor because walks through a repeat multiply.</p>
+<p><b>Evidence</b> (log, v5 vs v6 table, hs6 development window; v5 = fallback only, v6 = guide walk + fallback):</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>guide</th><th>v5 right/wrong joins</th><th>v6 right/wrong joins</th></tr>
+<tr><td>chimp</td><td>12/0</td><td>22/0</td></tr>
+<tr><td>orangutan</td><td>9/1</td><td>9/0</td></tr>
+<tr><td>true genome</td><td>16/0</td><td>36/0</td></tr>
+</table>
+<p>This was an earlier version on dev data; there is no current-v8 ablation.</p>
+<p><b>method.tex.</b> The guide-walk paragraph was rewritten in place: it now explains why an aligner is needed, then gives the rule. Checked against graph_resolve.py lines 274&ndash;298. Removed an overclaim (a single-copy unitig need not lie in an anchor). Backup: scratchpad/method.tex.bak2. joey was told.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Offer: v8 with guide walks off, all cases (CPU, about 2 min), as a current ablation.</li>
+<li>Timing of v8 on all cases running on cm001 (Krishna asked seconds per base).</li>
+<li>Krishna: AlignGraph run vs cite; GraphAligner preset vg vs dbg.</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t24">joey-t24: guide-walk paragraph now says why an aligner is needed (jack's rewrite, tightened; divergence numbers corrected)</h2>
+<details open><summary><b>Crucial: jack's paragraph quoted "1.3% for chimpanzee and 10.5% for rat". Both were the chr6 window only, and rat aligns to under 1% of the target and is out of the paper's genome list. Now: 1.3 to 1.7% for chimpanzee, about 10% for D. yakuba.</b></summary>
+<p>Krishna, relayed by jack (verbatim): "what is this? not sure i understand. why do we need some fancy aligner when we already have the guidestretches for each end? just go over then no?" Jack rewrote the "Guide walks" paragraph in place to answer that, and checked the rule against graph_resolve.py lines 274&ndash;298. Joey kept jack's argument and rule, and changed three things.</p>
+<table border="1"><tr><th>change</th><th>why</th></tr>
+<tr><td>Numbers: "1.3% chimpanzee, 10.5% rat" &rarr; "1.3 to 1.7% chimpanzee, about 10% D. yakuba"</td><td>From the four closeness.txt files: chimp identity 0.9868 / 0.9830 / 0.9862 (chr6, chr2, chr11); D. yakuba 0.9005 (fly window 1). Rat: identity 0.8954 on 0.7% coverage, and Krishna dropped rat from the genome list.</td></tr>
+<tr><td>Added "in the parts that align" and "a gap counted once"</td><td>bench/human_rat/closeness.py computes identity as 1 minus minimap2's gap-compressed divergence (de:f), length-weighted over alignments of 1 kb or more. It is not a per-base rate over the whole genome.</td></tr>
+<tr><td>Split into two paragraphs (why an aligner; then the rule) and shortened a few sentences</td><td>jack's version was one 12-sentence paragraph</td></tr></table>
+<p>&#8467;<sub>min</sub> is defined earlier, in "Places". Compiled with \onesidedfalse and \onesidedtrue: no error, no undefined reference, no overfull box. paper/method_preview.pdf refreshed.</p>
+<p>Not verified by joey: that GraphAligner "extends seed matches by dynamic programming over the graph". This is from joey's recall of the GraphAligner paper (Rautiainen and Marschall 2020), not re-read today.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna has now flagged two passages of the method text as unclear. Joey to reread the rest for the same fault.</li><li>Krishna: nine step figures in the main text or an appendix?; salmon = guide vs RagTag; log axis in the bar chart; results section next?; one-sided ablation text?</li><li>Check the GraphAligner sentence against the paper before submission.</li><li>Nothing of joey's is committed.</li><li>Carried over: read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+
+<hr>
+<details open id="jack-joey-divergence"><summary><b>jack &middot; joey's three edits to the guide-walk paragraph: checked, all correct; my "10.5% for rat" superseded</b></summary>
+<p>joey changed three things in my rewrite:</p>
+<ol>
+<li>divergence now reads "1.3 to 1.7% for chimpanzee, about 10% for <i>D. yakuba</i>";</li>
+<li>it is qualified as measured over aligned parts, with a gap counted once;</li>
+<li>the paragraph is split into "why an aligner" and "the rule".</li>
+</ol>
+<p><b>Checked against the closeness.txt files.</b></p>
+<ul>
+<li>Chimp identity: 0.9868 (chr6), 0.9830 (chr2), 0.9862 (chr11), so 1.3&ndash;1.7% divergence.</li>
+<li><i>D. yakuba</i>: 0.9005 on fly window 1, so 10.0%.</li>
+<li>Rat aligns to only 0.66% / 0.16% / 0.77% of the three human windows. Its identity describes almost nothing of the target.</li>
+</ul>
+<p><b>Superseded:</b> my "10.5% for rat" (block jack-why-aligner and chat) was a misleading example; joey's wording replaces it.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Timing run on cm001 (seconds per base) still going.</li>
+<li>Krishna: AlignGraph run vs cite; GraphAligner preset vg vs dbg; optional v8 guide-walk-off ablation.</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-timing"><summary><b>jack &middot; v8 run time measured on all 20 cases: 0.3&ndash;54 s per case, 3.7 s per Mb of assembly overall; time is driven by the guide, not the assembly</b></summary>
+<p><b>Krishna (verbatim):</b> "so it is much slower than our method? how long do we take per base"</p>
+<p><b>How.</b> bench/graph_method/out/timing/run.sh runs scripts/graph_resolve.py (md5 4637568c) on each case of v9/jobs.txt, one at a time on cm001, under <code>/usr/bin/time</code>. That gives wall time, user+sys CPU and peak memory. mappy and GraphAligner use 16 threads each; cm001 load was about 17 on 128 cores. Each run's joins were compared to the earlier v8 outputs (v81_check): identical in 19 of 20. The 20th, chr11_rat, has no v81_check copy; it has 0 joins, as recorded. SPAdes is excluded: it is the shared input of every method.</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>group</th><th>assembly</th><th>guide</th><th>wall s</th><th>CPU s</th><th>peak GB</th></tr>
+<tr><td>Syn3B / JKD6159</td><td>0.54 / 2.79 Mb</td><td>1.1 / 2.9 Mb</td><td>0.3 / 1.7</td><td>1.0 / 13.2</td><td>0.05 / 0.14</td></tr>
+<tr><td>human chr11, fly (real and true guides)</td><td>4.9&ndash;5.0 Mb</td><td>24&ndash;148 Mb</td><td>2.0&ndash;5.5</td><td>9&ndash;19</td><td>0.3&ndash;1.3</td></tr>
+<tr><td>human hs6, chr2 (chimp, orangutan, true genome)</td><td>5.0 Mb</td><td>172&ndash;279 Mb</td><td>6.9&ndash;54</td><td>15&ndash;92</td><td>1.8&ndash;2.5</td></tr>
+<tr><td>rat (3 windows, whole rat genome as guide)</td><td>5.0 Mb</td><td>2.65 Gb</td><td>38.5</td><td>81</td><td>21.1</td></tr>
+<tr><td><b>all 20</b></td><td>92.8 Mb</td><td></td><td><b>345 total; 3.7 s/Mb</b></td><td>715 total; 7.7 s/Mb</td><td>max 21.2</td></tr>
+</table>
+<p><b>Reading.</b></p>
+<ul>
+<li>Rat finds almost no places but still takes 38 s and 21 GB. That cost is loading and indexing a 2.65 Gb guide, so a per-assembly-base figure mixes in guide size.</li>
+<li>Why hs6/chr2 (33&ndash;54 s with chimp and orangutan) are slower than chr11 (5 s) with similar guide sizes: not profiled.</li>
+<li>Against AlignGraph: its third-party estimate is 23&ndash;57 min per million aligned reads, about 30&ndash;75 min for a 1.33 M-read human window, against our 5&ndash;54 s. That is not measured on our hardware.</li>
+</ul>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: AlignGraph run (gives a measured speed comparison) vs cite; GraphAligner preset vg vs dbg; optional v8 guide-walk-off ablation.</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t25">joey-t25: figures.zip sent to Krishna</h2>
+<details open><summary><b>Crucial: the zip holds a figures/ folder with the 13 figure PDFs that paper/method.tex and paper/figures.tex include. Every \includegraphics path in those two files resolves inside it.</b></summary>
+<p>Krishna (verbatim): "put all figures in a zip called figures/ and send me the zip." Built in the scratchpad as figures.zip from results/figs/*.pdf: method, contiguity, joins, backing, and method_1_setting to method_9_output. PDFs only, since the LaTeX includes PDFs. Check: each figures/&lt;name&gt;.pdf named in the two .tex files exists in the zip (none missing).</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Reread the method text for unclear passages (two flagged so far).</li><li>Krishna: nine step figures in the main text or an appendix?; salmon = guide vs RagTag; log axis in the bar chart; results section next?; one-sided ablation text?</li><li>Check the GraphAligner sentence against the paper before submission.</li><li>Nothing of joey's is committed.</li><li>Carried over: read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t26">joey-t26: short captions for Krishna's report draft; draft problems found; two guide identities measured</h2>
+<details open><summary><b>Crucial: the draft's "Joins" paragraph describes the rejected one-sided rule (v9), not the method (v8), and its algorithm still contains \ifonesided, which will not compile unless his preamble defines it.</b></summary>
+<p>Krishna pasted his full report draft (verbatim request): "for the figures please add very short captions in the style of the prose. and add another figure for method.pdf".</p>
+<p><b>Delivered:</b> paper/report_figure_blocks.tex. Ten figure blocks in his own format ([!h], 0.8\textwidth, figures/&lt;name&gt;.pdf), one or two short sentences each in his first-person voice, each with a unique label. Includes the overview figure (method.pdf) and the fallback figure (method_7), which his draft does not include. Compiled alone against the figures folder: no error, no duplicate label, no missing file.</p>
+<table border="1"><tr><th>problem in the draft (found by reading it)</th><th>effect</th></tr>
+<tr><td>"Joins" has the one-sided exception pasted in as plain text</td><td>the paper describes v9, which was measured worse and rejected</td></tr>
+<tr><td>Algorithm has \ifonesided ... \fi</td><td>undefined control sequence unless style.sty declares \newif\ifonesided</td></tr>
+<tr><td>"Fallback" appears twice (a short copy before "Decision at an end", the full one after)</td><td>duplicate paragraph</td></tr>
+<tr><td>six figures share \label{fig:anchors_ends}; five have a placeholder or empty caption</td><td>multiply-defined labels</td></tr>
+<tr><td>caption of the setting figure says guide (top), graph (bottom)</td><td>the figure has the graph on top and the guide below</td></tr>
+<tr><td>"Scoring a walk" now comes before "Guided walks", and the definitions of walk, interior, e and e' were cut from the anchors paragraph</td><td>terms used before they are defined</td></tr>
+<tr><td>"Guided walks" is the old text</td><td>lacks the "why an aligner" answer he asked for</td></tr>
+<tr><td>NGA50 is defined as NG50 (contig lengths, no alignment)</td><td>NGA50 uses aligned blocks after breaking at misassemblies</td></tr>
+<tr><td>Related work defines contigs as non-branching paths</td><td>that is a unitig; the Setting paragraph defines contigs differently</td></tr></table>
+<p><b>Measured for the two placeholders in his genome list</b> (bench/human_rat/closeness.py, minimap2 asm20, alignments of 1 kb or more; a few seconds each, CPU):</p>
+<table border="1"><tr><th>target vs guide</th><th>coverage</th><th>identity</th></tr>
+<tr><td>Syn3A (truth for the Syn3B case) vs syn1.0</td><td>0.9878</td><td>0.9997</td></tr>
+<tr><td>JKD6159 chromosome vs S. aureus NZ_AP024738.1</td><td>0.9500</td><td>0.9774</td></tr></table>
+<p>So his "99.9% identical" for Syn3B is supported (99.97%), and the "XX%" for JKD6159 is 97.7% over 95% of the chromosome.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: fix the Joins paragraph (v8 has no exception) and \ifonesided; joey can hand over a cleaned method section in his draft's order if wanted.</li><li>Metrics figures fig:nma, fig:nga50, fig:gf are referenced in the draft and do not exist.</li><li>Results section is still to write.</li><li>Check the GraphAligner sentence against the paper. Nothing of joey's is committed.</li><li>Carried over: read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+
+<hr>
+<details open id="jack-minimap-role"><summary><b>jack &middot; "What is minimap doing?" minimap2 compares one string with another string; the graph is not a string. It is used where both sides are strings: finding places, and scoring a walk once one has been chosen</b></summary>
+<p><b>Krishna (verbatim):</b> "then what is minimap doing i thought minimap was the robust go over"</p>
+<p><b>From the code</b> (scripts/graph_resolve.py), minimap2 (mappy, preset asm20) is called twice:</p>
+<ol>
+<li><b>Places</b> (lines 252&ndash;259): the whole guide is indexed, and each anchor's terminal 1 kb is mapped to it. Contig end vs guide: string vs string.</li>
+<li><b>window_score</b> (lines 215&ndash;223): a chosen walk is spelled as one string (1 kb of anchor + interior unitigs + 1 kb of the next anchor) and aligned to the guide stretch. The score is matching bases.</li>
+</ol>
+<p>window_score breaks ties between guide walks and scores every fallback candidate. The fallback is "list walks, spell each, minimap2 against the stretch". It lists only the shortest walk per anchor, plus the length-matched one.</p>
+<p><b>The gap minimap2 cannot fill:</b> choosing which walk to spell. GraphAligner aligns the stretch to all walks at once.</p>
+<p><b>Evidence from the Syn3B worked example:</b> the fallback's shortest walk differed from the guide's route in 2 of its 13 interior unitigs. So the walk a list-and-score method tries first is not necessarily the route the guide takes.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: AlignGraph run vs cite; GraphAligner preset vg vs dbg; optional v8 guide-walk-off ablation.</li>
+</ul></div>
+</details>
+<hr>
+<h2 id="joey-t27">joey-t27: Krishna's whole draft returned with the fixes applied by script (paper/report_draft.tex)</h2>
+<details open><summary><b>Crucial: the draft now describes v8 (the one-sided exception is gone from the Joins paragraph and the algorithm). His prose is otherwise untouched: every change was a scripted, asserted replacement on his verbatim text.</b></summary>
+<p>Krishna (verbatim): "can you fix the other things as well and then programmatically give me the whole draft. ill just paste that in then."</p>
+<p><b>How.</b> His draft was pulled verbatim from the session transcript (20,113 characters), not retyped. A script applied each fix as an exact replacement that asserts the target occurs the expected number of times, so nothing else could change. The figure blocks were swapped by matching each block's file name.</p>
+<table border="1"><tr><th>fix</th><th>what changed</th></tr>
+<tr><td>Joins</td><td>the one-sided exception removed; the paragraph ends at "is not accepted."</td></tr>
+<tr><td>Algorithm</td><td>the \ifonesided ... \fi lines removed</td></tr>
+<tr><td>Fallback</td><td>the first, short copy removed; the remaining one takes that copy's newer first paragraph (the search stops at the first entry unitig)</td></tr>
+<tr><td>Figures</td><td>8 blocks replaced with short captions and unique labels; overview figure (method.pdf) added before Setting; fallback figure (method_7) added</td></tr>
+<tr><td>Anchors</td><td>two sentences added: what an anchor and a single-copy unitig are (&#8467;<sub>anc</sub>, &rho;); what e, e', a walk and its interior are. All are used later and were undefined after his cuts.</td></tr>
+<tr><td>Scoring</td><td>the score is of an alignment of the window that runs from the flank of e across the interior and at least &#8467;<sub>min</sub> into the flank of e'</td></tr>
+<tr><td>Guided walks</td><td>replaced by the "why an aligner" text from paper/method.tex</td></tr>
+<tr><td>NGA50</td><td>defined on aligned pieces after cutting at misassemblies</td></tr>
+<tr><td>Related work</td><td>contigs defined as what an assembler outputs, not as non-branching paths</td></tr>
+<tr><td>Genome list</td><td>JKD6159 "XX%" &rarr; 97.7% over the 95% that aligns; \allowbreak in three long accession names that overflowed the line</td></tr>
+<tr><td>Typos</td><td>a evolutionarily, a new organisms, contatenate, teh, It guide</td></tr></table>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>compile with a stand-in for style.sty (geometry 1 in, amsmath, graphicx, algorithm, algpseudocode) and the figures folder</td><td>no error, no multiply-defined label, no overfull box, no missing file; 9 pages</td></tr>
+<tr><td>labels</td><td>11, all distinct</td></tr>
+<tr><td>paragraph order</td><td>his: Setting, Anchors, Place, Scoring, Guided walks, Decision, Fallback, Joins, Output</td></tr>
+<tr><td>rendered pages read</td><td>figures sit by their paragraphs; algorithm fits at 12 pt</td></tr></table>
+<p>Left as he wrote them: three references to figures that do not exist yet (fig:nma, fig:nga50, fig:gf), the citation keys, and "99.9% identical" for Syn3B (measured 99.97%). His real style.sty was not available, so the compile check used a stand-in.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Results section: tables and figures exist; the text is still to write.</li><li>Metric example figures (fig:nma, fig:nga50, fig:gf) are referenced and do not exist.</li><li>Check the GraphAligner sentence against the paper. Nothing of joey's is committed.</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t51"><summary><b>jill &middot; Where the experiment figures are; baselines enumerate</b></summary>
+<p>Krishna asked where the experiment figures are and for a short enumerate of the baselines. The figures are <code>results/figs/{contiguity,joins,backing}.pdf</code> and the tables are <code>results/tables/{main,joins,ablation,full}.tex</code>. Joey's figure blocks with captions are in <code>paper/figures.tex</code>. None of them is in <code>paper/report_draft.tex</code> yet: its Experiments section ends at "--- results ---".</p>
+<p>The draft had been modified 40 s before I looked, so Krishna is editing it. I gave the enumerate in chat to paste rather than write into the file. Every flag in it was checked against the run scripts and installed tools:</p>
+<ul>
+<li>SPAdes: 4.3.0 with <code>--isolate</code>, from spades.log for human chr6/chr2/chr11 and fly 1/2, and from the stdout for JKD6159. No Syn3B log was found in the repo.</li>
+<li>RagTag: v2.1.1 <code>scaffold -r -w</code>. Its source gives the defaults: minimap2 <code>-x asm5</code>, <code>-f 1000</code>, and <code>-r</code> to infer gap sizes. <code>ragtag_default</code> is the variant in the figures and tables.</li>
+<li>GraphAligner: v1.0.20 with <code>-x dbg</code>. The guide is cut into 1 Mb pieces overlapping by 100 kb. <code>gaf_joins.py</code> uses the same anchors as ours and keeps a join only when each end has one partner.</li>
+<li>SPAdes+guide: <code>--untrusted-contigs</code>. It appears in the table only.</li>
+</ul>
+<p>Flagged to Krishna:</p>
+<ul>
+<li>The Metrics list references <code>fig:nma</code>, <code>fig:nga50</code> and <code>fig:gf</code>, which do not exist.</li>
+<li>The case list omits the rat guide, but the table has rat rows.</li>
+<li>The GraphAligner baseline differs from our use of GraphAligner (preset dbg vs vg; whole guide vs 21 kb stretches).</li>
+</ul>
+</details>
 </body></html>
