@@ -29,7 +29,7 @@ Fill. The verdict checks only which anchor follows which, so the window is also 
 The fill hit must cover the whole window (to within END_SLACK bp at each end) and, when A's end is placed,
 sit where A's end is (within END_SLACK + 100 bp, same truth sequence), so a paralog cannot stand in for a
 locus whose own alignment is split. The length error is max(|net|, largest indel), net = reference span
-minus query span of that hit (the quantity len_check.py measures). Classes use QUAST's thresholds
+minus query span of that hit. Classes use QUAST's thresholds
 (local_misassembly_min_length 200, extensive-mis-size 1000), so they map onto its counts:
   ok          length error < 200
   local       200-999

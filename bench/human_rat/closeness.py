@@ -1,4 +1,4 @@
-"""Guide-to-target closeness, same definition as scripts/proxy.py: fraction of the target covered
+"""Guide-to-target closeness: fraction of the target covered
 by guide alignments >= 1 kb (union), and gap-compressed identity (1 - length-weighted de:f).
 
 usage: closeness.py <guide.fa> <target.fa>
