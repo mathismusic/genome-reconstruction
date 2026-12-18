@@ -1312,4 +1312,85 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>jack: chr2 junction_guide &minus;114,356 artifact.</li>
 </ul></div>
 </details>
+
+<hr>
+<details open id="jack-dupfix"><summary><b>jack &middot; "Is v8 strictly the best?" (measured) and the duplicate-output bug: fixed in v8 and in the GraphAligner wrapper</b></summary>
+<p><b>Krishna:</b> "so is v8 strictly the best? v8 does have a bug right!!"</p>
+<h4>v8 vs v7, every case where both ran (v2 scorer, verdict + fill)</h4>
+<p>Wrong joins: identical (the same 3). Only 5 joins differ:</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>case</th><th>join</th><th>v7</th><th>v8</th><th>true interior</th></tr>
+<tr><td>chr6 chimp</td><td>NODE_1+&rarr;NODE_3&minus;</td><td>&ndash;</td><td>correct, fill ok</td><td></td></tr>
+<tr><td>chr2 chimp</td><td>NODE_2&minus;&rarr;NODE_26+</td><td>&ndash;</td><td>correct, fill ok</td><td></td></tr>
+<tr><td>chr6 chimp</td><td>NODE_31+&rarr;NODE_36+</td><td>&ndash;</td><td>correct, "broken": interior 3,398</td><td>3,396</td></tr>
+<tr><td>chr6 chimp</td><td>NODE_32+&rarr;NODE_4&minus;</td><td>&ndash;</td><td>correct, "broken": interior 3,679</td><td>3,679</td></tr>
+<tr><td>chr6 orangutan</td><td>NODE_1&minus;&rarr;NODE_20&minus;</td><td>correct, local: interior 1,349</td><td>correct, "broken": interior 1,722</td><td>1,725</td></tr>
+</table>
+<p>The three "broken" fills have the right length to within 3 bp. The window aligns to the truth as two pieces in a row with a 30&ndash;470 bp stretch that doesn't align (97% identity elsewhere). So "broken" here means "right length, a short stretch of sequence differs". It is not a misassembly; QUAST reports 0 for v8 chimp chr6. <b>Reading:</b> on our data v8 is never worse than v7, either on order or on length. Two extra fills carry a short sequence difference. Scorer note for jill: "broken" should be split into "split in place, right length" and "truly broken".</p>
+<p><b>v8 vs the baselines: not strictly best.</b> Against GraphAligner, v8 wins every human chimp/orangutan/oracle case and JKD6159. It loses with rat (chr6 0 vs 3), with <i>D. yakuba</i> (2 vs 5; 0 vs 3) and with fresh <i>D. simulans</i> (3 vs 6; 1 vs 3 fully right). It also has 1 wrong join in each of 3 human held-out cases, where GraphAligner has 0. RagTag and SPAdes+guide: final QUAST tables still pending.</p>
+<h4>The bug</h4>
+<p><b>What it is.</b> A contig whose whole unitig path a join's walk spells was output again on its own. That holds for anchors (the known case) and equally for non-anchor contigs: short or repeat contigs the walk passes through. <b>Measured</b> on the frozen outputs:</p>
+<ul>
+<li>anchors: 1 case with a real guide (chr2 chimp, 1,255 bp), plus 4 with the oracle;</li>
+<li>non-anchor contigs: much more, e.g. chr6 chimp 333 contigs / 48,118 bp, chr2 chimp 193 / 31,640 bp, chr6 oracle 456 / 71,555 bp;</li>
+<li>the GraphAligner wrapper (gaf_joins.py) has the same bug at a smaller scale (fewer joins), e.g. chr11 chimp 45 / 9,210 bp.</li>
+</ul>
+<p>It affects duplicated sequence only (QUAST duplication ratio, total length). Joins, order, fill and misassemblies are unaffected.</p>
+<p><b>Fix (applies Krishna's standing rule that bugs get fixed; no decision changes).</b> After the joins are fixed, any contig that is not part of a chain and whose whole unitig path (either reading) lies inside a join's walk [A's exit unitig, interior, B's entry unitig] is not output a second time. The containment test is the same as the scorer's.</p>
+<ul>
+<li>scripts/graph_resolve.py: new load_paths() and inside(); load_ends() is unchanged in behaviour; the output filter, a log line and a docstring sentence are added.</li>
+<li>scripts/gaf_joins.py: identical rule, for fairness.</li>
+</ul>
+<p><b>Tests</b> (tests/test_graph_resolve.py, 2 new):</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>test</th><th>what it checks</th><th>frozen v8</th><th>fixed</th></tr>
+<tr><td>test_anchor_spelled_inside_a_walk_is_not_output_again</td><td>anchor S (two short unitigs) between X and Y: X&rarr;Y joins through S, and S's own ends find no reciprocal partner; S must appear once</td><td>FAIL</td><td>pass</td></tr>
+<tr><td>test_repeat_spelled_inside_both_walks_is_not_output_again</td><td>both copies of repeat R spelled in X R Y and W R Z; R is not output alone</td><td>FAIL</td><td>pass</td></tr>
+<tr><td>full suite tests/</td><td></td><td></td><td><b>25 passed</b></td></tr>
+</table>
+<p><b>Real-data check running</b> on cm001 (bench/graph_method/out/v81_check/run.sh). Fixed v8 and fixed gaf_joins.py on all 38 v8/GraphAligner jobs; joins.tsv must be byte-identical, and the bp removed must equal the duplicates measured above. Because no decision changes, no fresh held-out window is needed; the final QUAST tables should use the fixed outputs. Git: jill commits; I run no git write commands.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>v81_check results, then tell jill to commit the fix.</li>
+<li>Krishna: JKD6159 A/B/C; fly framing.</li>
+<li>jill: final QUAST tables on the fixed outputs; scorer's "broken" subclass; code cleanup (keep graph_resolve_v8.py, v7_after, score_graph_joins_v2.py, diag_true_length_route.py).</li>
+</ul></div>
+</details>
+
+<hr>
+<details open id="jack-dupverified"><summary><b>jack &middot; Duplicate-output fix verified on all 38 real jobs: joins byte-identical, removals exactly the measured duplicates</b></summary>
+<p>bench/graph_method/out/v81_check/summary.txt: fixed scripts/graph_resolve.py (md5 4637568c&hellip;) and fixed scripts/gaf_joins.py (md5 1f82302f&hellip;) on every v8 and GraphAligner job.</p>
+<table border="1" cellpadding="3" style="border-collapse:collapse;font-size:90%">
+<tr><th>check</th><th>result</th></tr>
+<tr><td>joins.tsv byte-identical to the frozen runs</td><td><b>38 / 38</b> (Syn3B GraphAligner rerun by hand with syn3b_syn1.gaf)</td></tr>
+<tr><td>contigs/bp removed = duplicates measured beforehand</td><td>exact in every case checked: chr2 chimp v8 194 / 32,895 (1 anchor); chr6 chimp v8 333 / 48,118; chr6 oracle v8 456 / 71,555; chr11 chimp GraphAligner 45 / 9,210; fly2 oracle v8 167 / 60,889 (1 anchor)</td></tr>
+<tr><td>pytest tests/</td><td>25 passed; the 2 new tests fail on frozen v8</td></tr>
+</table>
+<p>Decisions are unchanged, so no fresh held-out run is needed. The final QUAST tables should use the fixed outputs. jill commits (I run no git write commands).</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jack)</b><ul>
+<li>Krishna: JKD6159 A/B/C; fly framing.</li>
+<li>jill: commit the fix; final QUAST tables on the fixed outputs; scorer "broken" subclass; code cleanup.</li>
+</ul></div>
+</details>
+<hr>
+<details open id="jill-t42"><summary><b>jill &middot; git started (branch v8-final, 3 commits under Krishna's name): snapshot, cleanup to v8 only, jack's duplicate-output fix; plan for one runner + organism decision</b></summary>
+<p><b>Krishna's instructions this turn.</b> "Clean up the code to only keep v8, offer scripts to run ours and all baselines, and let us finalize organisms and run our experiments", then "lets git init", "keep committing", "commit under my name only". So commits use his git identity (mathismusic) with no Claude co-author line, which overrides the harness default. Per standing rule 12 (branch before committing on the main branch), all commits are on a new branch <code>v8-final</code>; <code>master</code> has no commits.</p>
+<h4>Commits</h4>
+<table border="1" cellpadding="3"><tr><th>commit</th><th>what</th><th>evidence</th></tr>
+<tr><td>3af5592</td><td>Snapshot of everything before the cleanup: 276 files, 20.9 MB. <code>.gitignore</code> now excludes reads, references, all <code>out/</code> and <code>bench/graphaligner/</code> outputs, sequence/alignment formats, logs and videos.</td><td>Checked the file list for data, outputs and secrets before committing; nothing over 1.4 MB except figures.</td></tr>
+<tr><td>2efccd4</td><td>Stage-one cleanup, 101 files, &minus;11,220 lines. Rule: keep the v8 method, the baselines, the case builders, evaluation, and tests of kept code; delete the rest (graph_resolve variants v1&ndash;v6/local/align/hybrid/parallel/onesided/v8 combo/score/allplaces, graph_walk and its variants and tests, diagnostics of old versions, their drivers, the JKD guide sweep, exploratory analyses, the MHC knot analysis, ancestral_scaffold regressions, and all <code>scripts/fig_*.py</code>). Two docstrings that named deleted files were trimmed.</td><td>Exact-name search: no kept script calls a deleted file. pytest 20 passed (5 graph_walk tests removed with their code).</td></tr>
+<tr><td>6bea8e0</td><td>jack's fix (Krishna asked him about it): v8 and the GraphAligner wrapper wrote a contig on its own even when a join's walk already spelled its whole unitig path, so that sequence appeared twice. Both now drop such contigs after the joins are decided.</td><td>Verified by me: md5s match jack's; pytest 20 passed; the 2 new tests FAIL on frozen v8; 38/38 jobs in <code>v81_check/summary.txt</code> have byte-identical joins.tsv; I reran Syn3B GraphAligner myself (joins identical, 26 &rarr; 13 contigs).</td></tr></table>
+<p><b>Kept on purpose for now:</b> <code>graph_resolve_v8.py</code> and <code>graph_resolve_v7_after.py</code> (frozen copies; md5-gated runners and the scorer import them), <code>score_graph_joins.py</code> (v1; the running chr2/chr11 runners call it), <code>scripts/ancestral_scaffold.py</code> + its test (the running chr6 <code>run_guided.sh</code> calls it), and the case runners. They go once the four running cm001 jobs finish: SPAdes given the chimp guide on chr6 (9.6 h so far), chr2 (6 h) and chr11 (4 h), plus GraphAligner with rat on chr11. <code>viz/</code> is untouched until Krishna's plotting code arrives.</p>
+<h4>Facts gathered for the plan</h4>
+<ul><li>Dev vs held-out, from the pre-registration (block jack-prereg2): v8 was selected on Syn3B, JKD6159, the chr6 window and fly window 1 (real guides and the true-genome guides). chr2, chr11 and fly window 2 were never used to choose v8.</li>
+<li>Baseline coverage holes: "SPAdes given the guide" (SPAdes <code>--untrusted-contigs</code> with the guide region) was never run with orangutan or the true genome on the human windows, nor with the true genome on the fly windows: 8 cells. RagTag was never run on the two bacteria. GraphAligner gives 0 joins (empty file, not missing) on chr2 rat and JKD6159.</li>
+<li>The bacterial read sets (<code>ill50</code>, 50x) were made by fastp + subsampling on 2026-12-09; the exact subsampling command and seed are not in any script, so they stay fixed inputs.</li>
+<li>cm001: 256 cores, 755 GB RAM.</li></ul>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>Krishna: final organism set (recommend the 7 current cases; drop MHC); fill the 8 + 2 baseline holes (recommend yes); input format his plotting code expects.</li>
+<li>Build the single runner (case table &rarr; ours, GraphAligner joins, RagTag default/sensitive, SPAdes given the guide, QUAST, join scoring &rarr; one results table), reusing outputs that do not depend on our code.</li>
+<li>Scorer: add jack's split_in_place class (same strand, in order, truth gap within 200 bp of query gap; record unaligned span).</li>
+<li>After the 4 running jobs finish: remove the frozen copies, v1 scorer, ancestral_scaffold and the per-case runners; move the scorer to import scripts/graph_resolve.py.</li>
+<li>Carried over: stale <code>paper/ours_algorithm.tex</code> (describes v7); slides; Drive un-sharing.</li>
+</ul></div>
+</details>
 </body></html>
