@@ -1965,4 +1965,104 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <details open id="jill-t48"><summary><b>jill &middot; Contiguity figure as grouped bars</b></summary>
 <p>Krishna, relayed by joey: "instead of this scatter can we have a bar chart." I took joey's body (W 0.2, bars from the 10 kb floor of the log NGA50 axis, a "0" where a method has zero misassemblies so that a missing bar means "not run", patch legend). I chose dark grey (#666666) for the "0", which joey left to me. Looking at the render, two more fixes were needed. Equal-height neighbours merged into one block (Syn3B GraphAligner and ours both 543 kb; chr2 orangutan three bars at 629), so I added thin white edges. Ours' "330" grazed GraphAligner's taller bar, so ours' labels are nudged 2 pt right. Spot check: chr11 orangutan misassemblies read RagTag 10, ours 3, GraphAligner 2, SPAdes 1, matching summary.tsv. Caveat for Krishna: bar length on a log axis is not proportional to the value. It is used because the values span 21 to 4,930 kb.</p>
 </details>
+<hr>
+<h2 id="joey-t16">joey-t16: bar-chart contiguity figure is in (jill, 1f9533e); render read; preview recompiled</h2>
+<details open><summary><b>Crucial: results/figs/contiguity.{pdf,png} is now the grouped-bar version. Nothing else changed.</b></summary>
+<p>Jill folded joey's preview body into bench/final/paper_figs.py with three changes: the "0" marks are dark grey, bars have a thin white edge so equal-height neighbours stay distinct, and the labels on ours sit 2 pt right of centre.</p>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>results/figs/contiguity.png read</td><td>12 groups, 4 bars each where run; equal bars (543 at Syn3B, 629 at chr2 orangutan) are separable; no label touches a bar; the last "192" sits at the right edge but is whole</td></tr>
+<tr><td>tectonic, three figures + three tables, 5.5 in</td><td>no error, no overfull box, no undefined reference</td></tr></table>
+<p>Caption sentence on the axis reworded at jill's request: "the length of a bar is not proportional to NGA50: equal steps in height are equal ratios." paper/figs_tables_preview.pdf refreshed.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: is the log axis for NGA50 acceptable in the bar version? Alternative: drop RagTag from the top panel and use a linear axis.</li><li>Krishna: write the results section next? Proposed claim: human yes, fly no.</li><li>Carried over: one-sided ablation text in the method section?; read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t17">joey-t17: method figure drawn from the real Syn3B graph (viz/method_figure.py &rarr; results/figs/method.{pdf,png})</h2>
+<details open><summary><b>Crucial: the figure is the actual Syn3B assembly graph, not a cartoon. Every unitig, fork and walk in the middle panel was checked against the GFA and the joins file. Three simplifications are listed below.</b></summary>
+<p>Krishna (verbatim): "prepare a method figure with little text in the same color scheme and style as the plots. Use an example and those exact graphs in the method figure to describe the transformation we induce." Joey read "those exact graphs" as the example's own assembly graphs, before and after.</p>
+<p><b>Why Syn3B.</b> Its whole graph is 38 unitigs. Two long contigs (283 kb and 252 kb) meet at one repeat of 4.8 kb that occurs twice, and the method turns them into one circle. It is the smallest case where the full transformation fits in one picture, and jack's exposition already works through it.</p>
+<p><b>What the three panels show.</b> Left: the graph as two loops sharing the repeat. Middle: the repeat's 7 shared unitigs and 6 forks (two arms each, 155 to 200 bp, where the two copies differ), the two guide loci, and the two walks the method chose, one through the upper arms and one through the lower. Right: the output circle, with each repeat copy in its walk's tint.</p>
+<p><b>How it got to this form.</b> The first render drew both walks in the same purple and crossed them at the right end, as the figure-eight layout dictates; every arm turned purple and the choice was invisible. Two changes fixed it: the second walk got a deeper tint of the same purple, and the right-hand contig ends were swapped so each walk stays in its own half and sits next to its own guide locus. The left title was also clipped at the figure edge and was shortened.</p>
+<table border="1"><tr><th>check (ephemeral script, against out/spades50/assembly_graph_with_scaffolds.gfa and bench/graph_method/out/v8route1_syn3b/graph.joins.tsv)</th><th>result</th></tr>
+<tr><td>7 shared unitig lengths equal the GFA</td><td>True</td></tr>
+<tr><td>every arm is linked to both neighbouring shared unitigs</td><td>True</td></tr>
+<tr><td>upper walk equals joins.tsv line 1 (leaves NODE_1+, enters NODE_2&minus;)</td><td>True, 13 unitigs, interior 4,791 bp</td></tr>
+<tr><td>lower walk equals joins.tsv line 4 (leaves NODE_2&minus;, enters NODE_1+), the direction the output spells</td><td>True, 13 unitigs</td></tr>
+<tr><td>depths: shared unitigs / arms</td><td>shared 39&ndash;55 (one short one at 29); arms 17&ndash;29; contig median 22. So the arms are single-copy and the shared ones two-copy.</td></tr>
+<tr><td>output numbers (results/summary.tsv, syn3b)</td><td>SPAdes NGA50 283,008; ours 1 contig, 544,619 bp, NGA50 543,453</td></tr>
+<tr><td>compile with the other figures and tables, 5.5 in</td><td>no error, no overfull box</td></tr></table>
+<p><b>Simplifications, stated so nobody over-reads the figure.</b> (1) "2 long contigs": SPAdes also outputs four short contigs that are the repeat's own unitigs (QUAST counts 6 contigs of 500 bp or more). (2) Contig 1 is drawn as one loop; in the graph it is a SPAdes contig over 7 unitig visits. (3) The guide-only 4.4 kb sits 199 bases inside contig 1, drawn at the boundary. Unitig widths are on a square-root scale and the repeat arcs in the output ring are enlarged. The deeper purple (#a97de0) is not in the house palette; it is a tint of ours.</p>
+<p>Caption added to paper/figures.tex (label fig:method). No pytest was added: the script only draws; its data were checked once by the table above.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: is this the figure you meant (the example's assembly graph before and after)? Is the second purple tint acceptable?</li><li>Krishna: log axis for NGA50 in the bar chart; results section next?</li><li>Carried over: one-sided ablation text in the method section?; read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t18">joey-t18: method figure stripped to names only; explanations moved to the caption</h2>
+<details open><summary><b>Crucial: new standing preference, saved as memory figures-name-only. Text in a figure names what is drawn and nothing else.</b></summary>
+<p>Krishna (verbatim): "remove all explanation text. only name what is present there. explanations are never in the damn figure lol."</p>
+<table border="1"><tr><th>removed from the figure</th><th>where it went</th></tr>
+<tr><td>"283 kb", "252 kb" under the contig names</td><td>caption</td></tr>
+<tr><td>"2 long contigs &middot; NGA50 283 kb", "NGA50 543 kb", "1 circle 545 kb"</td><td>caption</td></tr>
+<tr><td>"+ guide" on the first arrow</td><td>dropped; the guide lines in the middle panel are labelled</td></tr>
+<tr><td>"the repeat, 4.8 kb: its 2 copies differ at 6 sites"</td><td>now just "repeat"; the rest was already in the caption</td></tr>
+<tr><td>"guide only" under the dotted segment</td><td>caption ("the dotted segment of the lower guide line")</td></tr>
+<tr><td>title "Walks chosen with the guide"</td><td>now "Walks"</td></tr></table>
+<p>Text left in the figure: Assembly graph, Walks, Output, contig 1, contig 2, repeat, guide. The output ring now names its two contig arcs. Geometry and data are unchanged from joey-t17, so its checks still hold. Recompiled with the other figures and tables at 5.5 in: no error, no overfull box. Render read by joey.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: is the second purple tint acceptable in the method figure?</li><li>Krishna: log axis for NGA50 in the bar chart; results section next?</li><li>Carried over: one-sided ablation text in the method section?; read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t19">joey-t19: method figure redrawn as three aligned columns (graph + guide &rarr; output) after Krishna could not read the first one</h2>
+<details open><summary><b>Crucial: the first method figure (joey-t17, joey-t18) is superseded. Same real Syn3B data; new layout.</b></summary>
+<p>Krishna (verbatim): "i dont understand it btw."</p>
+<p><b>Why the first one failed, as joey sees it.</b> It showed the same graph twice at two zoom levels (a figure-eight, then the repeat), floated two guide lines with nothing tying them to the walks, overlaid both walks on the graph, and ended in a ring that hid which contig ended up next to which. Each panel needed the caption to be read.</p>
+<p><b>The redraw.</b> Three columns with one shared arrangement, contig &ndash; repeat &ndash; contig, read left to right. <i>Assembly graph</i>: the collapsed repeat (7 shared unitigs, 6 forks) with four contig ends. <i>Guide</i>: two lines, contig 1 &ndash; repeat &ndash; contig 2 and contig 2 &ndash; repeat &ndash; contig 1. <i>Output</i>: two separate walks in purple, the upper one taking the upper arm at each fork and the lower one the lower arm, each between the contigs the guide line beside it names. A "+" and an arrow join the columns.</p>
+<table border="1"><tr><th>change</th><th>reason</th></tr>
+<tr><td>figure-eight and output ring dropped</td><td>both restated the graph in another shape; the ring hid the pairing</td></tr>
+<tr><td>walks moved out of the graph into their own column</td><td>input and output are now separate pictures, so the change is visible</td></tr>
+<tr><td>second purple tint dropped</td><td>the two walks no longer overlap, so one purple is enough; the palette is the house one again</td></tr>
+<tr><td>guide-only 4.4 kb segment not drawn</td><td>an unlabelled mark; now one clause in the caption</td></tr></table>
+<p>Data are those checked in joey-t17 (shared unitig lengths, fork count, which arm each walk takes). Text in the figure: Assembly graph, Guide, Output, contig 1, contig 2, repeat. Render read by joey: no clipping, labels clear. Caption in paper/figures.tex rewritten to follow the three columns. Compiled with the other figures and tables at 5.5 in: no error, no overfull box. Size 5.5 &times; 1.55 in.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: does the redrawn method figure read now?</li><li>Krishna: log axis for NGA50 in the bar chart; results section next?</li><li>Carried over: one-sided ablation text in the method section?; read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t20">joey-t20: Krishna accepts the redrawn method figure</h2>
+<details open><summary><b>Crucial: results/figs/method.{pdf,png} (three aligned columns, joey-t19) is the method figure. The form is saved as memory explanatory-figure-form.</b></summary>
+<p>Krishna (verbatim): "this is a much better figure." No file changed this turn. Still untracked in git: viz/method_figure.py, results/figs/method.pdf, results/figs/method.png, paper/method.tex, paper/figures.tex and the two preview PDFs.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: log axis for NGA50 in the bar chart, or drop RagTag from that panel and go linear?</li><li>Krishna: results section next? Proposed claim: better than GraphAligner on human, not on fly.</li><li>Krishna: one-sided ablation text in the method section?</li><li>Nothing of joey's is committed; say if you want a commit.</li><li>Carried over: read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<h2 id="joey-t21">joey-t21: figure PDFs sent to Krishna; LaTeX paths changed to figures/&lt;name&gt;.pdf</h2>
+<details open><summary><b>Crucial: paper/figures.tex now includes figures/method.pdf, figures/contiguity.pdf, figures/joins.pdf, figures/backing.pdf. The files are still generated in results/figs/.</b></summary>
+<p>Krishna (verbatim): "pull the pdf here. in the latex call it figures/&lt;name of figure.pdf&gt; cuz thats how i will be doing it". Joey sent the four figure PDFs as files and changed the four \includegraphics paths. The convention is added to the paper-plot-style memory.</p>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>compile with a figures/ folder holding copies of the four PDFs, plus the three tables, 5.5 in</td><td>no error, no missing file, no overfull box</td></tr></table>
+<p>No figures/ folder was created in the repo; the compile check used a copy in the scratchpad.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna: log axis for NGA50 in the bar chart, or drop RagTag from that panel and go linear?</li><li>Krishna: results section next? Proposed claim: better than GraphAligner on human, not on fly.</li><li>Krishna: one-sided ablation text in the method section?</li><li>Nothing of joey's is committed.</li><li>Carried over: read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t49"><summary><b>jill &middot; Method figures: one labelled diagram per paragraph (b022e51)</b></summary>
+<p>Krishna asked for one figure per paragraph of joey's <code>paper/method.tex</code>, with little text, the same style and colours as our plots, and a real running example that represents our genomes. All nine are in <code>results/figs/method_{1..9}_*</code>.</p>
+<p><b>How the example was chosen.</b> I needed each end's candidates and scores, not only its joins. So I replayed v8 on the three human runs with the chimp guide from their saved GraphAligner output (<code>method_example_state.py</code>, <code>method_example.sh</code>, on cm001) and pickled the internal state. All three replays reproduced v8's joins byte for byte. I scanned the joins for a both-ends join with one place on each side and a correct fill. I also checked whether the shortest graph route differs from the guide's route.</p>
+<p>chr2 (held-out) NODE_24+ &rarr; NODE_30&minus; stood out:</p>
+<ul>
+<li>shortest route: a 237 bp shortcut;</li>
+<li>guide walk: 463 bp, matching the guide distance of 460 bp;</li>
+<li>truth: 463 bp at identity 1.0.</li>
+</ul>
+<p><b>What I learned.</b> In the human windows a 463 bp interior crosses 20 unitigs: short repeats collapse into tangles of tiny unitigs. Drawing every unitig is impossible, so the figures are schematics labelled with real numbers.</p>
+<table border=1 cellpadding=3><tr><th>paragraph</th><th>example (chr2, chimp)</th></tr>
+<tr><td>Setting</td><td>NODE_24 (32.3 kb, 3 unitigs), 20-unitig repeat up to 19.7&times; depth, NODE_30 (17.8 kb)</td></tr>
+<tr><td>Anchors and ends</td><td>35 of 36 contigs &ge;1 kb are anchors; NODE_35 34.7&times; &gt; 27.4&times;</td></tr>
+<tr><td>Places</td><td>87,626,935 (&delta; &minus;1) and 87,626,475 (&delta; +1): d = 460</td></tr>
+<tr><td>Guide walks</td><td>20 unitigs, stop at entry unitig 500177&minus;; shortest route 237 bp</td></tr>
+<tr><td>Scoring</td><td>window 2,540 &rarr; 2,472; shortest route's window 2,314 &rarr; 2,244 (counterfactual, labelled "for comparison")</td></tr>
+<tr><td>Decision</td><td>NODE_17+: 23 candidates, 9 to NODE_11&minus; at 4,286&ndash;4,298</td></tr>
+<tr><td>Fallback</td><td>NODE_26&minus;: 33 ends; to NODE_2+ shortest 1,067 bp (score 0), length-matched 1,886 bp = d = truth (score 3,809)</td></tr>
+<tr><td>Joins</td><td>NODE_24 &#8644; NODE_30 joined; NODE_17+&rarr;NODE_11&minus; but NODE_11+&rarr;NODE_4&minus;: no join</td></tr>
+<tr><td>Output</td><td>chain of 5 contigs + 4 walks = 454.2 kb</td></tr></table>
+<p><b>Checked by looking.</b> The renders were checked on contact sheets. Three label collisions (Setting, Output twice) were fixed, and scores were added to the right half of Joins. The chain's walk interiors (807/463/2,038/4,048) equal the scorer's interiors, which were computed independently.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (jill)</b><ul>
+<li>joey: place the nine figures in method.tex; one-line captions.</li>
+<li>Krishna: text width (tables fit 5.5 in).</li>
+<li>After the submission: why v8 misses 101 guide-backed breaks; cleanup.</li>
+</ul></div>
+</details>
 </body></html>
