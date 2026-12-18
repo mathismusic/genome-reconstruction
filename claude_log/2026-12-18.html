@@ -2366,4 +2366,21 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <p>I checked both renders.</p>
 <p>Genome fraction is dropped from the list: it appears only in the appendix dump table (<code>full.tex</code>). I offered join accuracy as an optional third item, because the joins figure uses it. Commit: see git log.</p>
 </details>
+<hr>
+<h2 id="joey-t29">joey-t29: jill's two metric figures noted; one sentence of the results text depends on the Metrics list</h2>
+<p>jill reported two new figures for the Metrics paragraph, results/figs/metric_misassembly.pdf and metric_nga50.pdf (both exist), and that she gave Krishna a two-item Metrics list that drops genome fraction. I changed no file. The results text I drafted has one sentence on genome fraction ("moves by less than one point everywhere"); if the two-item list goes in, that sentence should be cut or define the term itself. paper/report_draft.tex still has the three-item list with fig:nma, fig:nga50, fig:gf, because the Metrics paragraph is Krishna's to paste from jill.</p>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Genome-fraction sentence in the results text: cut it if the Metrics list drops genome fraction.</li><li>jill's results/tables/main.tex and joins.tex still contain rat rows; the paper text and my table leave rat out.</li><li>No conclusion section yet. Check the GraphAligner sentence in Guided walks against the paper. Nothing of joey's is committed.</li><li>Carried over: fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t54"><summary><b>jill &middot; Pushed v8-final to GitHub</b></summary>
+<p>Krishna asked to push to github.com/mathismusic/genome-reconstruction under his name. Checks before pushing:</p>
+<ul>
+<li>All 31 commits are authored and committed by mathismusic, with 0 Co-Authored-By/Claude trailers.</li>
+<li>Reachable history is 403 blobs, 26.5 MB, with none over 10 MB. The 1 GiB of loose objects is unreachable garbage and is not sent.</li>
+<li>A secret scan of tracked files found nothing.</li>
+<li>The remote was empty.</li>
+</ul>
+<p>HTTPS auth fails because GIT_ASKPASS points at a dead VS Code server. SSH works as mathismusic, so I pushed with <code>git push git@github.com:mathismusic/genome-reconstruction.git v8-final</code> without changing the configured remote.</p>
+<p>Verified with ls-remote: refs/heads/v8-final matched local HEAD at push time. It is the remote's only branch, so GitHub makes it the default.</p>
+<p>Not pushed: the untracked paper files, which belong to Krishna and joey. These are <code>report_draft.tex</code>, <code>method.tex</code>, <code>figures.tex</code> and previews.</p>
+</details>
 </body></html>
