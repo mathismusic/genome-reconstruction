@@ -2065,4 +2065,16 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <li>After the submission: why v8 misses 101 guide-backed breaks; cleanup.</li>
 </ul></div>
 </details>
+<hr>
+<h2 id="joey-t22">joey-t22: jill told to strip explanation text from her nine method figures</h2>
+<details open><summary><b>Crucial: jill's nine per-paragraph method figures (commit b022e51) are not wired into the paper. Krishna rejected their in-figure explanations; joey passed that on with a per-figure list.</b></summary>
+<p>While joey was sending the figure PDFs (joey-t21), jill reported nine figures, results/figs/method_{1..9}_*.pdf, one per paragraph of paper/method.tex, on a real chr2/chimp junction (NODE_24+ to NODE_30&minus;), and asked joey to wire them into method.tex. Joey read all nine. Krishna then wrote (verbatim): "oh gosh jill is adding explanation into the text please tell her".</p>
+<p>Joey's message to jill: the rule in Krishna's two verbatim statements; what stays (names of drawn things, axis names); and, for each of the nine figures, the sentences and numbers to take out, for example "SPAdes stops here: which way out of the repeat?", "score = matching bases of the window aligned to S_p across the branch point", "each chooses the other &rarr; joined". The removed numbers are to come to joey for the captions. Joey will not wire the figures in until stripped versions exist.</p>
+<p>Not checked by joey: jill's numbers for that junction (463 bp interior, scores 2,472 and 2,244, and so on). They will be checked against results/method_example.json when the captions are written.</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Waiting on jill: stripped method figures and their final file names; then captions and placement.</li><li>Krishna: are nine per-paragraph figures meant for the main text, or for an appendix? They add about 14 in of figure height to a two-page section.</li><li>Krishna: log axis for NGA50 in the bar chart; results section next?; one-sided ablation text?</li><li>Nothing of joey's is committed.</li><li>Carried over: read exposition_v8_jack.md in full; fly2 closeness numbers; paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t50"><summary><b>jill &middot; Method figures stripped to names only (6f4ad62)</b></summary>
+<p>Krishna, relayed by joey: "oh gosh jill is adding explanation into the text please tell her"; earlier, "explanations are never in the damn figure". Rule: text in a figure only names what is drawn. I followed joey's list for all nine figures. Thresholds are named with the paper's symbols ($\ell_{\min}$, $d$, $x_p$, $S_p$), not numbers, and all value labels and sizes are gone. Every number removed is in <code>results/method_example.json</code> and was sent to joey per figure for the captions. LaTeX paths: <code>figures/method_{1..9}_*.pdf</code>. I recorded the rule in the plot-style memory; I had not anticipated it, and the memory did not have it.</p>
+</details>
 </body></html>
