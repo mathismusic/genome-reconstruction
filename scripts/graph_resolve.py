@@ -39,7 +39,8 @@ end keeps its best anchor only if it scores above zero and beats the runner-up.
 
 A join is made only when both ends choose each other. The output is spelled from SPAdes contig sequences
 (contigs.fasta, next to contigs.paths) and unitig sequences alone: no guide bases and no N. Contigs not
-joined are output unchanged, so with no decisions the output is SPAdes' contigs. A contig SPAdes built
+joined are output unchanged, so with no decisions the output is SPAdes' contigs; the one exception is a contig
+whose whole unitig path a join's walk already spells, which is not output a second time. A contig SPAdes built
 across a gap (';' in contigs.paths) is kept whole, as SPAdes wrote it: only its outer ends, which match its
 first and last unitigs, take part in joins. Needs GraphAligner (env GRAPHALIGNER, default: the
 cs466-graphaligner conda env).
@@ -72,8 +73,8 @@ def load(gfa):
     return seq, dp, succ, ovl
 
 
-def load_ends(fn):
-    """First and last unitig (oriented) of each SPAdes contig path, across any ';' gaps."""
+def load_paths(fn):
+    """Unitig path (oriented) of each SPAdes contig, across any ';' gaps."""
     nodes, name = collections.defaultdict(list), None
     for line in open(fn):
         line = line.strip()
@@ -81,7 +82,18 @@ def load_ends(fn):
             name = None if line.endswith("'") else line
         elif name:
             nodes[name] += [(x[:-1], x[-1]) for x in line.rstrip(';').split(',')]
-    return {n: (p[0], p[-1]) for n, p in nodes.items()}
+    return dict(nodes)
+
+
+def load_ends(fn):
+    """First and last unitig (oriented) of each SPAdes contig path, across any ';' gaps."""
+    return {n: (p[0], p[-1]) for n, p in load_paths(fn).items()}
+
+
+def inside(p, walks):
+    """True when unitig path p, read either way, lies within one of the walks (lists of oriented unitigs)."""
+    q = [(u, flip(o)) for u, o in reversed(p)]
+    return any(w[i:i + len(p)] in (p, q) for w in walks for i in range(len(w) - len(p) + 1))
 
 
 def load_fasta(fn):
@@ -349,7 +361,12 @@ if __name__ == '__main__':
         if cur in joins and joins[cur][0][-1][0] == a:
             walk += joins[cur][0][1:-1]
         out.append(walk)
-    leftovers = [n for n in paths if n not in anchors]
+    full = load_paths(paths_fn)  # a contig a join's walk spells is already in the output: not repeated on its own
+    spelled = [[out_of[e]] + [(u, o) for u, o, _ in w[1:-1]] + [entry[w[-1][:2]]] for e, (w, _, _) in joins.items()]
+    alone = [w for w in out if len(w) == 1 and inside(full[w[0][0]], spelled)]
+    out = [w for w in out if not (len(w) == 1 and inside(full[w[0][0]], spelled))]
+    leftovers = [n for n in paths if n not in anchors and not inside(full[n], spelled)]
+    dropped = len(alone) + sum(1 for n in paths if n not in anchors) - len(leftovers)
 
     with open(f'{prefix}.fasta', 'w') as fh:
         for i, w in enumerate(out):
@@ -366,3 +383,4 @@ if __name__ == '__main__':
     print(f'fallback walks matched to a guide distance {matched}')
     print(f'decided ends {len(best)}; reciprocal joins {len(joins) // 2}')
     print(f'output sequences {len(out) + len(leftovers)} ({len(out)} anchor walks, {len(leftovers)} other contigs unchanged)')
+    print(f'contigs spelled inside a join walk, not output again {dropped} ({len(alone)} of them anchors)')

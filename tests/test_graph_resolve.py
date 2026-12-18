@@ -119,3 +119,22 @@ def test_circle_is_output_once(tmp_path):
     assert len(joins) == 4
     for s in (XL, YL):
         assert sum(s in o or s.translate(COMP)[::-1] in o for o in out) == 1
+
+
+def test_anchor_spelled_inside_a_walk_is_not_output_again(tmp_path):
+    """Anchor S (1,255 bp, two short unitigs) lies between X and Y. Both guide walks pass through S to the next
+    single-copy unitig, so X->Y is joined with S spelled inside it, while S's own ends find no reciprocal partner.
+    S must appear once, inside the walk, and not again on its own."""
+    S1, S2 = rand(600), rand(655)
+    segs = {'X': (X, 10), 'Y': (Y, 10), 'S1': (S1, 10), 'S2': (S2, 10)}
+    seqs, joins = run(tmp_path, X + S1 + S2 + Y, segs=segs, links=(('X', 'S1'), ('S1', 'S2'), ('S2', 'Y')),
+                      groups={'X': ['X'], 'Y': ['Y'], 'S': ['S1', 'S2']})
+    assert X + S1 + S2 + Y in seqs
+    assert S1 + S2 not in seqs
+
+
+def test_repeat_spelled_inside_both_walks_is_not_output_again(tmp_path):
+    """In the first test both copies of R are spelled, inside X R Y and W R Z: R is not output on its own as well."""
+    seqs, joins = run(tmp_path, X + R + Y + SPACER + W + R + Z)
+    assert X + R + Y in seqs and W + R + Z in seqs
+    assert R not in seqs

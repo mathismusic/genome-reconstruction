@@ -2,7 +2,8 @@
 by another anchor's entry unitig. Anchors are graph_resolve.py's (>= 1 kb, coverage < 1.5x typical).
 usage: gaf_joins.py <contigs.paths> <alignments.gaf> <graph.gfa> <out-prefix>
 Writes <prefix>.fasta, and <prefix>.anchors.fa + <prefix>.joins.tsv in graph_resolve.py's format for score_graph_joins.py.
-Joins are kept only where each end has one partner; output is spelled from contigs and unitigs (no guide bases, no N)."""
+Joins are kept only where each end has one partner; output is spelled from contigs and unitigs (no guide bases, no N).
+A contig whose whole unitig path a join's walk already spells is not output a second time."""
 import sys, re, statistics, collections
 
 paths_fn, gaf, gfa, prefix = sys.argv[1:5]
@@ -75,11 +76,18 @@ def extend(s, w, nxt):
         s += oseq(*node)[ovl[(prev, node)]:]
     return s + (cseq(*nxt)[ovl[(w[-2], w[-1])]:] if nxt else '')
 
-used, out = set(), []
+spelled = [w for _, w in joins.values()]
+def inside(p):  # unitig path p, read either way, lies within a join's walk
+    q = [(u, flip(o)) for u, o in reversed(p)]
+    return any(w[i:i + len(p)] in (p, q) for w in spelled for i in range(len(w) - len(p) + 1))
+
+used, out, dropped = set(), [], 0
 starts = [(a, o) for a in sorted(anchors) for o in '+-' if (a, flip(o)) not in joins] + [(a, '+') for a in sorted(anchors)]
 for a, o in starts:
     if a in used: continue
     used.add(a); s, cur = cseq(a, o), (a, o)
+    if cur not in joins and (a, flip(o)) not in joins and inside(paths[a]):
+        dropped += 1; continue
     while cur in joins:
         nxt, w = joins[cur]
         if nxt[0] in used:  # closed a circle: add the interior, drop the overlap with the start
@@ -88,10 +96,12 @@ for a, o in starts:
         s, cur = extend(s, w, nxt), nxt
         used.add(nxt[0])
     out.append(s)
-out += [contig[n] for n in paths if n not in anchors]
+others = [n for n in paths if n not in anchors]
+out += [contig[n] for n in others if not inside(paths[n])]
+dropped += sum(1 for n in others if inside(paths[n]))
 with open(f'{prefix}.fasta', 'w') as fh:
     for i, s in enumerate(out): fh.write(f'>seq_{i}_len_{len(s)}\n{s}\n')
-print(f'output sequences {len(out)}, {sum(map(len, out)):,} bp')
+print(f'output sequences {len(out)}, {sum(map(len, out)):,} bp; contigs spelled inside a join walk, not output again {dropped}')
 with open(f'{prefix}.anchors.fa', 'w') as fh:
     for a in sorted(anchors): fh.write(f'>{a}\n{contig[a]}\n')
 with open(f'{prefix}.joins.tsv', 'w') as fh:  # score = GAF votes; no runner-up; candidates = GAF partners
