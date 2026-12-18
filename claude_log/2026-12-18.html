@@ -2383,4 +2383,41 @@ fly2 dyak (held-out)   0         14           1           0           1         
 <p>Verified with ls-remote: refs/heads/v8-final matched local HEAD at push time. It is the remote's only branch, so GitHub makes it the default.</p>
 <p>Not pushed: the untracked paper files, which belong to Krishna and joey. These are <code>report_draft.tex</code>, <code>method.tex</code>, <code>figures.tex</code> and previews.</p>
 </details>
+<hr>
+<h2 id="joey-t30">joey-t30: Krishna's FINAL document reviewed; paper/references.bib built from DOI records</h2>
+<details open><summary><b>Crucial: the final document has no \bibliography command, so every citation prints as [?]; \ref{tab:main} points at a table that is commented out; and the sentence "only takes a few seconds (much faster than the other ones)" is not what was measured (0.3 to 54 s per run, and no baseline was timed).</b></summary>
+<p>Krishna pasted the final document and asked for glaring issues, then a references.bib found by careful search.</p>
+<p><b>How the bib was built.</b> I did not write any article entry from memory. For each paper I requested the BibTeX record from doi.org (content negotiation, which returns the publisher's Crossref record) and checked that the returned title is the paper meant. A script then rewrote each record under Krishna's citation key. Author lists longer than 10 are cut to the first three plus "and others" (the T2T paper has 100 authors, the ape paper 123). For the two fly guide assemblies I asked NCBI directly: both are Princeton University submissions (BioProjects PRJNA377886, PRJNA647028) and neither has a linked publication (the PubMed links on PRJNA647028 are old D. yakuba papers, not the assembly), and two web searches found none. They are cited as datasets.</p>
+<table border="1"><tr><th>key</th><th>record</th></tr>
+<tr><td>alonge2019ragoo, alonge2022ragtag</td><td>Genome Biology 20 (2019), 23 (2022)</td></tr>
+<tr><td>kolmogorov2014ragout, kolmogorov2018ragout2</td><td>Bioinformatics 30(12) i302; Genome Research 28(11) 1720</td></tr>
+<tr><td>parrish2013reassembly, bao2014aligngraph</td><td>BMC Genomics 14(S1); Bioinformatics 30(12) i319</td></tr>
+<tr><td>rautiainen2020graphaligner</td><td>Genome Biology 21 (2020); replaces TODO-graphaligner</td></tr>
+<tr><td>prjibelski2020spades (and bankevich2012spades, unused)</td><td>Current Protocols in Bioinformatics 70; replaces TODO-spades</td></tr>
+<tr><td>li2018minimap2</td><td>Bioinformatics 34(18) 3094; replaces TODO-minimap2</td></tr>
+<tr><td>gurevich2013quast</td><td>Bioinformatics 29(8) 1072</td></tr>
+<tr><td>hutchison2016syn3 (and gibson2010syn1, unused)</td><td>Science 351(6280); Science 329(5987) 52</td></tr>
+<tr><td>wick2023jkd6159</td><td>Microbiology Resource Announcements 12(2)</td></tr>
+<tr><td>nurk2022t2t, yoo2025apes</td><td>Science 376(6588) 44; Nature 641(8062) 401</td></tr>
+<tr><td>hoskins2015release6</td><td>Genome Research 25(3) 445; replaces TODO-dmel</td></tr>
+<tr><td>princeton2021dsim, princeton2021dyak</td><td>NCBI GCF_016746395.2, GCF_016746365.2 (datasets); replace TODO-dsim-dyak</td></tr></table>
+<table border="1"><tr><th>check</th><th>result</th></tr>
+<tr><td>final document, verbatim from the transcript, with the five key replacements and \bibliographystyle{plain}\bibliography{references}, compiled with a stand-in for style.sty</td><td>no error; 17 references printed; the only undefined reference is tab:main; no bibtex warning</td></tr>
+<tr><td>static scan of the uncommented text</td><td>no bibliography command; \ref{tab:main} without a label; fig:setting has a label and no caption</td></tr>
+<tr><td>run time (jack's timing block in this log)</td><td>0.3 to 54 s per run over 20 runs; RagTag and GraphAligner were not timed</td></tr>
+<tr><td>QUAST flags in the run scripts</td><td>quast.py -r ... with no scaffold splitting</td></tr>
+<tr><td>GraphAligner sentence ("dynamic programming over the graph")</td><td>the paper presents banded sequence-to-graph alignment by dynamic programming (PMC7513500 summary); the open item is closed</td></tr></table>
+<p>Also written: paper/report_final_with_bib.tex, his final text with only the five key replacements and the two bibliography lines. Not verified: that the runs of N are what raises RagTag's NGA50 (I checked the flags, not QUAST's handling of N).</p>
+</details>
+<div class="red"><b>&#128308; OPEN ITEMS (joey)</b><ul><li>Krishna to decide: Table reference, speed sentence, RagTag/N wording, the fallback lines of the algorithm that the text no longer explains.</li><li>jill's results/tables/main.tex and joins.tex still contain rat rows.</li><li>Nothing of joey's is committed. paper/ours_algorithm.tex is stale.</li></ul></div>
+<hr>
+<details open id="jill-t55"><summary><b>jill &middot; Short README (4886e23, not pushed)</b></summary>
+<p>Krishna asked for a very short README in his style. I modelled the voice on his own prose in <code>report_draft.tex</code>: first person, plain, one light aside. The README has three parts:</p>
+<ul>
+<li>what the project does;</li>
+<li>one result line, from <code>results/tables/main.md</code>: held-out chr11 with chimp gives NGA50 423 &rarr; 1,120 kbp and misassemblies 1 &rarr; 2, while fly shows no gain;</li>
+<li>how to run it (usage line and <code>GRAPHALIGNER</code> env var, both checked in <code>graph_resolve.py</code>), and a map of <code>scripts/</code>, <code>bench/</code> and <code>results/</code>.</li>
+</ul>
+<p>The auto-mode classifier blocked my push because Krishna had not asked for one, so the commit is local only.</p>
+</details>
 </body></html>
