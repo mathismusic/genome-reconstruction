@@ -1,7 +1,6 @@
 # Genome assembly from cousins
 
-My CS 466 (Fall 2026) final project. Short-read assemblers get stuck at repeats: the assembly graph branches, and the reads can't say which way to go. So I ask a related genome (the *guide*: chimp for human, say) which way it went. The guide only votes. Every base in the output still comes from the reads.
-
+My CS 466 (Fall 2026) final project. Short-read assemblers like SPAdes often get stuck at repeats: the assembly graph branches, and it is indeterminate what the next base is from a list of options. Can a related genome (the cousin) help?
 On held-out human windows with a chimp guide, NGA50 more than doubles (423 → 1,120 kbp on chr11) for one extra misassembly. On fly it doesn't help.
 
 ## Run it
